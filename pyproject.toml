@@ -68,6 +68,7 @@ dev = [
     "ruff>=0.6",
     "mypy>=1.8",
     "pre-commit>=3.6",
+    "pytest-cov>=7.1.0",
 ]
 
 [project.scripts]

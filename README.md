@@ -183,6 +183,7 @@ for the extension map.
 ```bash
 uv sync --all-extras   # installs dev tools + all language grammars
 uv run pytest tests/ -q --ignore=tests/parse_test.py   # unit tests for the Python engine
+./scripts/test-cov.sh            # coverage report (--html for HTML, --fail-under=N to enforce)
 ./scripts/test.sh                        # golden tests for the Go binary (needs ./scripts/download_parse.sh)
 uv run python tests/parse_test.py --mode all
 ```

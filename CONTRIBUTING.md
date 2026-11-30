@@ -8,6 +8,7 @@ This guide helps you contribute new queries and enhancements to khulnasoft-parse
 ```bash
 uv sync --extra dev          # env + dev tools (pytest, ruff, mypy, pre-commit)
 uv run pre-commit install    # install git hooks (ruff + mypy on commit, pytest on push)
+./scripts/test-cov.sh         # coverage report (--html, --fail-under=N)
 ```
 
 CI (`.github/workflows/parse-ci.yml`) runs the same checks: pytest, mypy, ruff.
