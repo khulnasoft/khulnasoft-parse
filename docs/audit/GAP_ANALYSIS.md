@@ -1,62 +1,61 @@
 # Feature Gap Analysis
 
-Statuses verified against source code, not documentation. Legend: ✅ complete · 🟡 partial · 🔴 missing · ⚪ dead/unreachable · ❓ unverified.
+> **Updated 2026-11-30 (post-implementation, commit `6f043af`).** Statuses re-verified against source.
+> Legend: ✅ complete · 🟡 partial · 🔴 missing · ⚪ dead/unreachable · ❓ unverified.
 
-## Inventory vs. README claims
+## Inventory vs. README claims (current)
 
-| Feature | README claim | Verified status | Evidence / gap |
+| Feature | Status | Evidence / remaining gap |
+|---|---|---|
+| AST parsing | ✅ | Python path works for any installed `tree-sitter-*` grammar; `src/core/languages.py` registry covers ~40 suffixes. ".scm" corpus still Go-binary-only (ARCH-002) |
+| Tree-sitter query engine (`.scm`) | 🟡 | Queries run only in Go binary; Python `Language.query` not yet wired — strategic gap remains |
+| Semantic understanding (tags, intents) | ✅ | Kind-tags bug fixed (`function`/`class`/`type` now assigned); 8 intents; heuristic keyword tagger |
+| Dependency graph | ✅ | **Cross-file resolution implemented** in `build_from_reports`; same-file preference, ambiguous→all candidates |
+| Graph traversal / impact | ✅ | `inspect --mode traverse` (per-file) and `--workspace` (indexed cross-file graph); `find_paths` capped at 100 |
+| AI reasoning | 🟡 | OpenAI-only; dry-run without key; payload now capped at 200 items; docstring injection surface remains (low) |
+| Intent-based search | ✅ | `inspect --mode query --query "intent:x"`; stage-2 `graph_edges` still computed-but-unused in `QueryResult` (B7 residual) |
+| AST diff | ✅ | Rewritten on Python AST path (`difflib` child matching); no binary dependency |
+| Repo memory / caching | ✅ | mtime+size+`ANALYSIS_SCHEMA_VERSION` freshness; self-migrating schema; `inspect --mode search` exposes `search_by_*` |
+| Watch mode | ✅ | `parse watch <dir> [--interval]` wired to `FileWatcher` + freshness-checked analyze |
+| `query` subcommand | 🔵 N/A | Intentional: query lives under `inspect --mode query` (README corrected) |
+| GEXF export | 🔴 removed | Was unused + unescaped; deleted |
+| Packaging | ✅ | `pyproject.toml`, `requires-python>=3.10`, per-language extras, `parse` console script |
+| Unit tests | ✅ | `tests/test_kernel.py` — 15 pytest tests; ruff in CI |
+
+## Remaining gaps
+
+### Essential
+
+| Gap ID | Capability | Current state | Why it matters | Proposed solution | Priority | Effort | Deps | Status |
+|---|---|---|---|---|---|---|---|---|
+| G-01 | `.scm` queries in Python engine | 🟡 binary-only | Unifies tracks; removes binary supply-chain dependency; enables 30+ language tags in Python path | `src/core/queries.py` via `Language.query()` over `queries/*.scm`; port golden tests | P1 | L | stable analyzer | OPEN (ARCH-002) |
+| G-02 | Release pipeline for binary assets | 🔴 | SEC-001 residual: platform assets + `parse.sha256` not published | Publish `parse-<os>-<arch>.gz` + checksums in releases | P2 | M | release infra access | OPEN |
+| G-03 | Workspace graph freshness for traverse | 🟡 | `workspace_traverse` loads stored analyses without per-file mtime re-check (version-filtered only) | Re-stat indexed files or document `report`-first workflow | P2 | S | BUG-001 done | OPEN |
+
+### High-value
+
+| Gap | Why it matters | Solution | Priority |
 |---|---|---|---|
-| AST parsing | ✅ "30+ languages" | 🟡 | Python path only works for languages with installed `tree_sitter_*` packages (CI installs 3); ad-hoc suffix map covers js/ts/py/rb only; `.scm` corpus covers ~20 langs but is only usable via Go binary |
-| Tree-sitter query engine | ✅ unified | 🟡 | `.scm` queries run only in Go binary; Python `tree_sitter` `Language.query` API unused |
-| Semantic understanding (tags, intents) | ✅ | 🟡 | `semantic/` works; heuristic keyword tagger; only 8 intents in `intent_map.py` |
-| Dependency graph | ✅ | 🟡 | Per-file only — cross-file edges impossible (B4) |
-| Graph traversal / impact | ✅ | 🟡 | Algorithms exist; meaningful only intra-file; `find_paths` exponential; `subgraph` dead |
-| AI reasoning | ✅ | 🟡 | OpenAI-only, dry-run without key; unbounded payload; docstring injection surface |
-| Intent-based search | ✅ `--intent` | 🟡 | No `--intent` flag — it's `inspect --mode query --query "intent:x"`; stage-2 graph traversal dead (B7) |
-| AST diff | ✅ | ❓ | `commands/diff.py` depends on unverifiable binary output format (B5) |
-| Repo memory / caching | ✅ SQLite index | 🟡 | Works but **stale forever** (B2); `search_by_*` unreachable from CLI |
-| Watch / incremental | ✅ file watcher | ⚪ | `watch/` exists but **no CLI command**; `analyze_incremental` uncalled |
-| `query` subcommand | shown in diagram | 🔴 | Does not exist; only `inspect --mode query` |
-| GEXF export | — | ⚪ | Implemented, unused, unescaped |
-| LSP / serve mode | — | 🔴 | Nothing; natural fit for this architecture |
-| SARIF / stable JSON schema | — | 🔴 | Outputs are ad-hoc dicts; no versioning |
-| Parallel `report` | — | 🔴 | Sequential per-file parse+analyze+commit |
+| QueryEngine stage-2 graph edges unused (B7) | Advertised "intent → filters → graph traversal" doesn't return edges | Include matched edges in `QueryResult` | P2 |
+| Iterative AST walkers (B9) | `RecursionError` risk on deep files | Convert `ts_node_to_astnode`/`node_to_dict`/`to_sexp` to iterative | P2 |
+| Parallel `report` | Sequential parse+analyze doesn't scale | Process pool over `iter_source_files` | P2 |
+| `.parse/` DB location (B17) | CWD side effect | `--index-db` flag or user cache dir default | P3 |
+| Docstring→LLM prompt-injection hardening | File content sent verbatim to OpenAI | Delimiter-wrap + trust-boundary docs | P2 |
+| Review-artifact docs at root | Doc noise | Move `CODE_REVIEW.md`, `REVIEW_COMPLETION_REPORT.md`, `IMPROVEMENTS_SUMMARY.txt`, `DOCUMENTATION_INDEX.md` into `docs/` | P3 |
+| mypy / stricter typing | `src/` has no type checking in CI | `mypy` step; fix or baseline violations | P2 |
 
-## Essential missing capabilities
+### Nice-to-have / speculative
 
-1. **Cross-file analysis.** The stated purpose ("Dependency Graph", "impact analysis", "Repo memory") requires resolving symbols across files. `report` produces a graph that cannot contain one cross-file call. *Why it matters:* it's the product's headline differentiator. *Solution:* resolve call targets against `WorkspaceIndex` symbol table; qualify import edges to module/file nodes. *Priority: P0 for stated goals.*
-2. **Index freshness.** Cache/DB must validate mtime/size before serving. *Priority: P0 — currently returns wrong answers.*
-3. **Packaging.** `pyproject.toml` with `requires-python>=3.10`, core deps, per-language extras, optional `openai`. *Priority: P0.*
-4. **Working `diff`.** Either verify the Go binary's output contract or reimplement on the Python AST path. *Priority: P0.*
-5. **A `watch`/`serve` command or deletion of `src/watch/`.** README claims ✅; code is unreachable. *Priority: P1.*
+- LSP server mode, SARIF output, versioned JSON schemas — gated on user validation (FEAT-004).
+- Real graph DB backend — only if cross-file graph proves valuable at scale.
+- `.scm`-driven semantic tags in Python path (depends on G-01).
 
-## High-value improvements
+## Production-readiness gaps (updated)
 
-| Gap | Why it matters | Proposed solution | Priority |
-|---|---|---|---|
-| Single language registry | 5+ drifting copies; blocks "30+ languages" claim | `src/core/languages.py`: ext → module map covering the `.scm` corpus | P1 |
-| `.scm` queries usable from Python | Eliminates Go-binary dependency, its supply-chain risk, and dual-implementation drift | `Language.query()` over `queries/*.scm`; reuse golden tests | P1 (strategic) |
-| Error surfacing in `report` | Silent `except: pass` hides all failures | Return per-file error list in JSON | P1 |
-| `.gitignore`-aware scanning | `rglob` walks `.git`, `node_modules`, dotdirs | `pathspec`-based filtering | P1 |
-| Test suite for `src/` | Zero unit tests; two confirmed bugs slipped through | pytest: analyzer fixtures, store round-trip, traversal, cache invalidation | P1 |
-| Bounded AI payloads | Token/cost blowup; injection surface | Truncate/summarize; delimiter-wrap file-derived content | P2 |
-| Index search CLI | `search_by_tag`/`search_by_name` implemented but unreachable | Expose via `inspect --mode search` or `query` subcommand | P2 |
-| Stable output schemas | Consumers can't rely on ad-hoc dicts | Versioned JSON schema per command | P2 |
-
-## Nice-to-have / speculative
-
-- LSP server mode (`inspect`/`query` as LSP extensions) — natural fit, larger effort.
-- SARIF output for AI `review` mode — interoperability with security tooling.
-- Parallel `report` via process pool — only after profiling.
-- Graph export to real graph DB (Neo4j/SQLite graph tables) — only if graph features prove useful.
-- Query result streaming for huge files.
-
-## Production-readiness gaps
-
-| Area | Gap |
+| Area | State |
 |---|---|
-| Reliability | Stale cache (B2), empty AST output (B3), silent report errors (B6) |
-| Observability | No logging framework; `print` to stderr; no `--verbose`/`--quiet` |
-| CI | Two overlapping workflows; `src/` never tested; `actions/checkout@v3` outdated |
-| Supply chain | Unverified binary download; undeclared Python deps |
-| Docs | README partially inaccurate (watch, query cmd, language count) |
+| Reliability | ✅ cache freshness + schema versioning; ✅ AST modes always fresh; ✅ report surfaces errors |
+| Observability | ◐ no logging framework; `print` only; no `--verbose` |
+| CI | ✅ single workflow: install + golden + pytest + ruff (binary golden tests still need Linux runner — fine, CI is ubuntu) |
+| Supply chain | ◐ `download_parse.sh` verifies platform + optional checksum; **release pipeline must publish hashes** (G-02) |
+| Docs | ✅ README corrected; audit docs under `docs/audit/`; root review artifacts remain (P3) |

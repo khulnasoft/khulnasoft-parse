@@ -99,31 +99,35 @@ Severity: Critical / High / Medium / Low. Confidence: Confirmed (reproduced or d
 - **Impact:** Surprising side effect in whatever directory the CLI runs from (gitignored, but still).
 - **Fix:** Default under user cache dir or require explicit `--index` path.
 
-## Dead / unreachable code inventory
+## Dead / unreachable code inventory — RESOLVED 2026-11-30
 
-| Item | Location | Note |
+| Item | Location | Disposition |
 |---|---|---|
-| `commands/parse.py`, `inspect.py`, `report.py`, `ai.py` | `src/cli/commands/` | ~400 LOC; never invoked (only `diff` is) |
-| `contracts/interfaces.py` | `src/contracts/` | 6 ABCs, zero implementations/references |
-| `watch/file_watcher.py`, `watch/incremental_parser.py` | `src/watch/` | No `watch` CLI command; `analyze_incremental` uncalled |
-| `to_gexf` | `graph/exporter.py` | No callers |
-| `match_intents` | `query/intent_map.py` | No callers |
-| `subgraph` | `graph/traversal.py` | No callers |
-| `search_by_tag`, `search_by_name`, `list_indexed_files`, `is_parseable` | `index/workspace.py` | No callers |
-| `ast_util.normalize` / `node_to_dict` | `src/core/ast_util.py` | Name-collides with `ast_normalizer` exports; different semantics |
+| `commands/parse.py`, `inspect.py`, `report.py`, `ai.py` | `src/cli/commands/` | ✅ Deleted (~400 LOC) |
+| `contracts/interfaces.py` | `src/contracts/` | ✅ Deleted |
+| `watch/file_watcher.py`, `watch/incremental_parser.py` | `src/watch/` | ✅ Wired — `parse watch` command added (`incremental_parser` still internal-only) |
+| `to_gexf` | `graph/exporter.py` | ✅ Deleted (unused, unescaped) |
+| `match_intents` | `query/intent_map.py` | ✅ Deleted |
+| `subgraph` | `graph/traversal.py` | ✅ Deleted |
+| `search_by_tag`, `search_by_name` | `index/workspace.py` | ✅ Exposed via `inspect --mode search` |
+| `list_indexed_files`, `is_parseable` | `index/workspace.py` | ✅ Used internally (`workspace_analyses`, report) |
+| `ast_util.normalize` | `src/core/ast_util.py` | ✅ Deleted (name-collision duplicate) |
 
-## Technical debt summary
+## Technical debt summary — post-implementation
 
-| Debt | Cost to fix | Priority |
-|---|---|---|
-| Cache/context correctness (B2, B3) | S | **P0** |
-| No packaging / Python floor (B1) | XS | **P0** |
-| `diff` viability (B5) | S | P0 |
-| Dead code removal (~500 LOC) | XS | P1 |
-| `examples/`→`src/` dependency inversion | XS | P1 |
-| Five duplicated language-map dicts | XS | P1 |
-| Cross-file graph capability (B4) | M | P1 |
-| Report error surfacing + gitignore respect (B6) | S | P1 |
-| Watch subsystem: wire or delete | S | P2 |
-| O(n²) graph, recursion, LIKE search | S | P2 |
-| Duplicate CI workflows; review-artifact docs at root | XS | P2–P3 |
+| Debt | Status |
+|---|---|
+| Cache/context correctness (B2, B3) | ✅ Fixed + regression-tested |
+| No packaging / Python floor (B1) | ✅ `pyproject.toml` |
+| `diff` viability (B5) | ✅ Rewritten on Python AST path |
+| Dead code removal (~500 LOC) | ✅ Done |
+| `examples/`→`src/` dependency inversion | ✅ `src/core/languages.py` |
+| Five duplicated language-map dicts | ✅ Single `EXTENSION_MAP` registry |
+| Cross-file graph capability (B4) | ✅ Implemented (`build_from_reports` + `--workspace`) |
+| Report error surfacing + gitignore respect (B6) | ✅ Done |
+| Watch subsystem | ✅ Wired to `parse watch` |
+| O(n²) graph dedup, LIKE search, path explosion | ✅ Fixed; recursion (B9) deferred — no observed failure |
+| Duplicate CI workflows | ✅ Consolidated; pytest + ruff added |
+| Review-artifact docs at root | ⏸ Deferred (P3) — user docs left in place |
+| `.scm` queries in Python path | ⬜ Open — ARCH-002 strategic task |
+| Release-pipeline checksums | ⬜ Open — needs release infra (G-02) |
