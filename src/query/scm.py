@@ -568,7 +568,9 @@ def tags_for_source(source: bytes, filepath: str, library: Optional[str] = None,
     Returns a dict with ``symbols`` (definitions), ``references``,
     ``queries`` (files used), ``warnings`` and ``error``.
     """
-    result: dict = {"file": filepath, "symbols": [], "references": [],
+    from src.contracts.version import SCHEMA_VERSION
+    result: dict = {"file": filepath, "schema_version": SCHEMA_VERSION,
+                    "symbols": [], "references": [],
                     "queries": [], "warnings": [], "error": None}
     if Query is None:
         result["error"] = "tree-sitter is not installed"

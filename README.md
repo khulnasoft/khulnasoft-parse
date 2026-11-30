@@ -11,7 +11,7 @@
 ```
 ┌──────────────────────────────────────────────────────────────────┐
 │                        🖥️  CLI Layer                            │
-│   parse │ inspect │ query │ ai │ report │ diff │ watch          │
+│   parse │ inspect │ query │ ai │ report │ diff │ watch │ lsp    │
 └───────────────────────────┬──────────────────────────────────────┘
                             │
 ┌───────────────────────────▼──────────────────────────────────────┐
@@ -53,6 +53,9 @@
 | **AST diff** | ❌ | ✅ `parse diff old.py new.py` (Python AST path) |
 | **Repo memory / caching** | ❌ | ✅ SQLite index (mtime+schema-version freshness) |
 | **Watch mode** | ❌ | ✅ `parse watch <dir>` |
+| **SARIF output** | ❌ | ✅ `parse -o sarif <file>` (SARIF 2.1.0) |
+| **LSP server** | ❌ | ✅ `parse lsp` (documentSymbol + diagnostics) |
+| **Versioned JSON** | ❌ | ✅ `schema_version` on all JSON outputs + JSON Schemas |
 
 ---
 
@@ -117,13 +120,14 @@ python -m src.cli.main diff old.py new.py
 ## 📋 CLI Commands
 
 ```text
-parse   <file>          Parse → ast / normalized / semantic / sexp / tags output
+parse   <file>          Parse → ast / normalized / semantic / sexp / tags / sarif output
 inspect [file]          AST / semantic / graph / query / traverse / search / tags modes
                         (--workspace traverses the cross-file index graph)
 ai      <file>          AI explanation, code review, or design reconstruction
 report  <dir>           Architecture report + cross-file dependency graph
 watch   <dir>           Re-analyze files as they change
 diff    <old> <new>     AST‑level diff with added / removed / modified nodes
+lsp                  Language server over stdio (documentSymbol + diagnostics)
 ```
 
 ---

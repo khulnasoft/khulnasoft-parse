@@ -89,3 +89,4 @@ testpaths = ["tests"]
 
 [tool.setuptools.package-data]
 "src.query" = ["queries/*.scm"]
+"src.contracts" = ["schemas/*.json"]

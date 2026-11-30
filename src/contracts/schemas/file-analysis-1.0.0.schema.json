@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://khulnasoft.dev/parse/schemas/file-analysis-1.0.0.schema.json",
+  "title": "Parse file analysis",
+  "description": "Result of `parse -o semantic` / `inspect -m semantic` — FileAnalysis contract.",
+  "type": "object",
+  "required": ["file", "language", "symbols", "dependencies", "imports", "schema_version"],
+  "properties": {
+    "schema_version": {"type": "string", "const": "1.0.0"},
+    "file": {"type": "string"},
+    "language": {"type": "string"},
+    "symbols": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "kind", "visibility", "tags"],
+        "properties": {
+          "name": {"type": "string"},
+          "kind": {"type": "string"},
+          "visibility": {"type": "string"},
+          "tags": {"type": "array", "items": {"type": "string"}},
+          "complexity": {
+            "type": "object",
+            "properties": {
+              "cyclomatic": {"type": "integer"},
+              "cognitive": {"type": "integer"}
+            }
+          },
+          "location": {
+            "type": "object",
+            "properties": {
+              "file": {"type": "string"},
+              "start_byte": {"type": "integer"},
+              "end_byte": {"type": "integer"}
+            }
+          },
+          "docstring": {"type": "string"}
+        }
+      }
+    },
+    "dependencies": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["source", "target", "relation"],
+        "properties": {
+          "source": {"type": "string"},
+          "target": {"type": "string"},
+          "relation": {"type": "string"},
+          "location": {"type": "object"}
+        }
+      }
+    },
+    "imports": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["source", "names", "kind"],
+        "properties": {
+          "source": {"type": "string"},
+          "names": {"type": "array", "items": {"type": "string"}},
+          "kind": {"type": "string"}
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://khulnasoft.dev/parse/schemas/tags-1.0.0.schema.json",
+  "title": "Parse tags output",
+  "description": "Result of `parse -o tags` / `inspect -m tags` — symbols and references extracted by the .scm query corpus.",
+  "type": "object",
+  "required": ["file", "symbols", "references", "schema_version"],
+  "properties": {
+    "schema_version": {"type": "string", "const": "1.0.0"},
+    "file": {"type": "string"},
+    "symbols": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/taggedItem"}
+    },
+    "references": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/taggedItem"}
+    },
+    "queries": {
+      "type": "array",
+      "items": {"type": "string"},
+      "description": "Paths of .scm files that produced results"
+    },
+    "warnings": {
+      "type": "array",
+      "items": {"type": "string"},
+      "description": "Per-pattern query compile/eval warnings"
+    },
+    "error": {"type": ["string", "null"]}
+  },
+  "$defs": {
+    "taggedItem": {
+      "type": "object",
+      "required": ["name", "kind", "capture", "file", "start", "end"],
+      "properties": {
+        "name": {"type": "string"},
+        "kind": {"type": "string"},
+        "capture": {"type": "string"},
+        "file": {"type": "string"},
+        "node_type": {"type": "string"},
+        "captures": {"type": "object", "additionalProperties": {"type": "string"}},
+        "start": {"$ref": "#/$defs/point"},
+        "end": {"$ref": "#/$defs/point"},
+        "lineage": {"type": "array", "items": {"type": "string"}},
+        "lineage_types": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "point": {
+      "type": "object",
+      "required": ["row", "col"],
+      "properties": {
+        "row": {"type": "integer", "minimum": 0},
+        "col": {"type": "integer", "minimum": 0}
+      }
+    }
+  }
+}

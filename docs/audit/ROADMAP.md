@@ -85,16 +85,16 @@ Dependency-aware sequencing. Each phase has objectives, tasks, and completion cr
 
 ---
 
-## Phase 6 — Advanced Features & Competitive Advantages (P3, optional) — ⬜ NOT STARTED
+## Phase 6 — Advanced Features & Competitive Advantages (P3, optional) — ◐ MOSTLY DONE
 
-**Only pursue with user validation.**
+**Implemented 2026-11-30 (FEAT-004):**
 
-| Candidate | Effort | Gate |
-|---|---|---|
-| LSP server mode (`inspect`/`query` as LSP extensions) | L | Evidence users want editor integration |
-| SARIF output for `ai review` | M | Target security-tooling interop |
-| Versioned JSON output schemas | S | External consumers exist |
-| Real graph DB backend | M–L | Cross-file graph proves valuable in Phase 3 |
+| Candidate | Status |
+|---|---|
+| LSP server mode | ✅ `parse lsp` — stdio JSON-RPC; `documentSymbol` (hierarchical, `.scm`-driven) + `publishDiagnostics` (tree-sitter error/missing nodes). Deferred: hover/completion/definition, incremental sync |
+| SARIF output | ✅ `parse -o sarif` — SARIF 2.1.0 from tags error/warnings (`src/output/sarif.py`) |
+| Versioned JSON output schemas | ✅ `SCHEMA_VERSION` on all JSON outputs + `src/contracts/schemas/*.schema.json` shipped in wheel |
+| Real graph DB backend | ⬜ only if cross-file graph proves valuable at scale |
 
 ---
 

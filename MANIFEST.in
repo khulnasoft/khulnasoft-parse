@@ -1,1 +1,2 @@
 recursive-include src/query/queries *.scm
+recursive-include src/contracts/schemas *.json

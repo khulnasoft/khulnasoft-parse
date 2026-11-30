@@ -18,6 +18,13 @@ def cmd_parse(args: dict) -> None:
                                      queries_dir=args.get("query_dir")), indent=2))
         return
 
+    if output == "sarif":
+        from src.output.sarif import tags_to_sarif
+        tags = kernel.tags(filepath, library=library,
+                           queries_dir=args.get("query_dir"))
+        print(json.dumps(tags_to_sarif(tags), indent=2))
+        return
+
     if output == "semantic":
         ctx = kernel.analyze(filepath, library=library)
         if ctx.has_error():
@@ -161,6 +168,11 @@ def cmd_watch(args: dict) -> None:
     watcher.watch(on_change)
 
 
+def cmd_lsp(args: dict) -> None:
+    from src.lsp.server import serve
+    serve()
+
+
 def cmd_diff(args: dict) -> None:
     from src.cli.commands.diff import run as diff_run
     diff_run(args)
@@ -178,7 +190,7 @@ def main():
 
     p_parse = sub.add_parser("parse", help="Parse a file and output AST / semantic data")
     p_parse.add_argument("file")
-    p_parse.add_argument("--output", "-o", choices=["ast", "normalized", "semantic", "sexp", "tags"], default="ast")
+    p_parse.add_argument("--output", "-o", choices=["ast", "normalized", "semantic", "sexp", "tags", "sarif"], default="ast")
     p_parse.add_argument("--library", "-L")
     p_parse.add_argument("--query-dir", help="Override .scm queries directory (tags output)")
     p_parse.set_defaults(func="parse")
@@ -223,6 +235,9 @@ def main():
     p_watch.add_argument("--library", "-L")
     p_watch.set_defaults(func="watch")
 
+    p_lsp = sub.add_parser("lsp", help="Run the language server (LSP over stdio)")
+    p_lsp.set_defaults(func="lsp")
+
     args = parser.parse_args()
     cmd = args.func
     cmd_args = vars(args)
@@ -234,6 +249,7 @@ def main():
         "report": cmd_report,
         "diff": cmd_diff,
         "watch": cmd_watch,
+        "lsp": cmd_lsp,
     }
     dispatch[cmd](cmd_args)
 

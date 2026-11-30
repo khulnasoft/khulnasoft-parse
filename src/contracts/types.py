@@ -1,6 +1,8 @@
 from dataclasses import dataclass, field
 from typing import Optional
 
+from src.contracts.version import SCHEMA_VERSION
+
 
 @dataclass
 class SourceLocation:
@@ -78,6 +80,7 @@ class FileAnalysis:
 
     def to_dict(self) -> dict:
         return {
+            "schema_version": SCHEMA_VERSION,
             "file": self.file,
             "language": self.language,
             "symbols": [s.to_dict() for s in self.symbols],
@@ -96,7 +99,8 @@ class QueryResult:
     graph_edges: list[dict] = field(default_factory=list)
 
     def to_dict(self) -> dict:
-        d = {"intent": self.intent, "matches": self.matches, "symbols": self.symbols,
+        d = {"schema_version": SCHEMA_VERSION, "intent": self.intent,
+             "matches": self.matches, "symbols": self.symbols,
              "count": self.count}
         if self.error:
             d["error"] = self.error

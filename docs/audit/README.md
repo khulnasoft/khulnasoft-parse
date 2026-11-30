@@ -13,7 +13,7 @@ Two partially-overlapping products in one repo:
 
 ## Verdict (post-implementation)
 
-The Python path is now **correct, installable, tested, and unified with the `.scm` corpus**: cache freshness is enforced (mtime+size+schema version), AST modes always parse fresh, the graph resolves cross-file calls, `diff` runs without the external binary, `watch`/`search` are real commands, and `parse -o tags` / `inspect -m tags` execute the 46-file tree-sitter query corpus natively (ARCH-002 — the pivotal strategic gap is closed). Remaining gaps: `queries/` wheel packaging, release-hash publishing (G-02), workspace-graph freshness (G-03), lineage output.
+The Python path is now **correct, installable, tested, unified with the `.scm` corpus, and editor/tooling-ready**: cache freshness is enforced (mtime+size+schema version), AST modes always parse fresh, the graph resolves cross-file calls, `diff` runs without the external binary, `watch`/`search` are real commands, `parse -o tags` / `inspect -m tags` execute the tree-sitter query corpus natively with lineage output (ARCH-002 closed), the corpus ships inside wheels (DX-004), workspace analysis freshness is enforced (G-03), `mypy` is clean and CI-enforced, and FEAT-004 added `parse lsp` (LSP: documentSymbol + diagnostics), `parse -o sarif` (SARIF 2.1.0), and versioned JSON output schemas. Remaining gaps: release-hash publishing (G-02, needs release infra).
 
 ## Top risks (residual)
 

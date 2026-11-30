@@ -115,5 +115,10 @@
   - Category: DX/Packaging · Effort: S · Source: ARCH-002 follow-up
   - Done 2026-11-30: corpus moved to `src/query/queries/` (canonical, inside package); root `queries/` kept as symlink so `-tags_query_dir queries` and all docs/scripts keep working; `[tool.setuptools.package-data]` + `MANIFEST.in` ship the 47 `.scm` files; `find_queries_dir` prefers the packaged copy. Verified: wheel contains all `.scm` files and `parse -o tags` works from a clean venv wheel install.
 
-- [ ] FEAT-004 — LSP server mode / SARIF output / versioned JSON schemas
-  - Category: Advanced · Effort: L–XL · Gate: user validation
+- [x] FEAT-004 — LSP server mode / SARIF output / versioned JSON schemas
+  - Category: Advanced · Effort: L–XL · Gate: user validation → **implemented 2026-11-30**
+  - Versioned schemas: `src/contracts/version.py` (`SCHEMA_VERSION = "1.0.0"`); `schema_version` emitted by `FileAnalysis.to_dict`, `QueryResult.to_dict`, and `tags_for_source` (incl. error paths); JSON Schema docs in `src/contracts/schemas/*.schema.json`, shipped via package-data + MANIFEST.in
+  - SARIF: `src/output/sarif.py` — `tags_to_sarif()` emits SARIF 2.1.0; `parse -o sarif <file>` maps `error`→error result (`parse.error`) and each query warning→warning result (ruleId `<query-stem>#pattern-<n>`)
+  - LSP: `parse lsp` — stdio JSON-RPC server (`src/lsp/server.py`): `initialize`/`shutdown`/`exit`, `didOpen`/`didChange`(full)/`didClose`/`didSave` → `publishDiagnostics` (tree-sitter ERROR + missing-node diagnostics, UTF-16 column conversion), `documentSymbol` → hierarchical `DocumentSymbol` from the `.scm` corpus (span-containment nesting, LSP SymbolKind mapping, non-outline kinds filtered)
+  - Tests: `tests/test_feat004.py` — 11 tests; verified live over real stdio session
+  - Deferred scope: hover/completion/definition, incremental sync, workspace-wide LSP features

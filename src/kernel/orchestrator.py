@@ -68,7 +68,9 @@ class SystemKernel:
         try:
             source = Path(filepath).read_bytes()
         except OSError as e:
-            return {"file": filepath, "symbols": [], "references": [],
+            from src.contracts.version import SCHEMA_VERSION
+            return {"file": filepath, "schema_version": SCHEMA_VERSION,
+                    "symbols": [], "references": [],
                     "queries": [], "warnings": [], "error": str(e)}
         return tags_for_source(source, filepath, library=library,
                                queries_dir=Path(queries_dir) if queries_dir else None)

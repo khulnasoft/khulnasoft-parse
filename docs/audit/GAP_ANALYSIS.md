@@ -46,7 +46,7 @@
 
 ### Nice-to-have / speculative
 
-- LSP server mode, SARIF output, versioned JSON schemas — gated on user validation (FEAT-004).
+- ~~LSP server mode, SARIF output, versioned JSON schemas~~ — **done (FEAT-004, 2026-11-30)**: `parse lsp`, `parse -o sarif`, `schema_version` + JSON Schemas.
 - Real graph DB backend — only if cross-file graph proves valuable at scale.
 - `.scm`-driven semantic tags in Python path (depends on G-01).
 
