@@ -1,0 +1,87 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "khulnasoft-parse"
+version = "0.2.0"
+description = "Semantic Code Intelligence Engine — AST, semantic, dependency-graph, and AI-assisted code analysis"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+authors = [{ name = "KhulnaSoft", email = "info@khulnasoft.com" }]
+keywords = ["ast", "tree-sitter", "static-analysis", "code-intelligence", "semantic-analysis"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Software Development :: Quality Assurance",
+]
+dependencies = [
+    "tree-sitter>=0.22",
+    "pathspec>=0.12",
+]
+
+[project.optional-dependencies]
+ai = ["openai>=1.0"]
+python = ["tree-sitter-python"]
+javascript = ["tree-sitter-javascript"]
+typescript = ["tree-sitter-typescript"]
+go = ["tree-sitter-go"]
+ruby = ["tree-sitter-ruby"]
+java = ["tree-sitter-java"]
+rust = ["tree-sitter-rust"]
+c = ["tree-sitter-c"]
+cpp = ["tree-sitter-cpp"]
+csharp = ["tree-sitter-c-sharp"]
+kotlin = ["tree-sitter-kotlin"]
+php = ["tree-sitter-php"]
+swift = ["tree-sitter-swift"]
+bash = ["tree-sitter-bash"]
+dart = ["tree-sitter-dart"]
+html = ["tree-sitter-html"]
+all-langs = [
+    "tree-sitter-python",
+    "tree-sitter-javascript",
+    "tree-sitter-typescript",
+    "tree-sitter-go",
+    "tree-sitter-ruby",
+    "tree-sitter-java",
+    "tree-sitter-rust",
+    "tree-sitter-c",
+    "tree-sitter-cpp",
+    "tree-sitter-c-sharp",
+    "tree-sitter-kotlin",
+    "tree-sitter-php",
+    "tree-sitter-swift",
+    "tree-sitter-bash",
+    "tree-sitter-dart",
+    "tree-sitter-html",
+]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.6",
+]
+
+[project.scripts]
+parse = "src.cli.main:main"
+
+[tool.setuptools.packages.find]
+include = ["src*"]
+namespaces = true
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W"]
+ignore = ["E501"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

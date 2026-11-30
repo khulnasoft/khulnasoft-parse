@@ -1,19 +1,21 @@
 #!/usr/bin/env python3
-import json
-import sys
+"""Example: parse a source file with tree-sitter.
+
+Language resolution and parser construction live in ``src.core.languages``;
+this module re-exports them for standalone/example usage.
+"""
 import argparse
+import json
 from pathlib import Path
-from tree_sitter import Language, Parser
 
-_HAS_SET_LANGUAGE = hasattr(Parser, "set_language")
+from src.core.languages import (
+    get_language,
+    language_for_path,
+    make_parser,
+)
 
-
-def _make_parser(language):
-    if _HAS_SET_LANGUAGE:
-        p = Parser()
-        p.set_language(language)
-        return p
-    return Parser(language)
+# Backward-compatible private alias used by older callers/tests.
+_make_parser = make_parser
 
 
 def node_to_json(node, source_bytes):
@@ -49,22 +51,6 @@ def node_to_sexp(node, source_bytes, indent=0):
     return "\n".join(parts)
 
 
-def get_language(lang_name: str, lang_lib: str | None):
-    if lang_lib:
-        if _HAS_SET_LANGUAGE:
-            return Language(lang_lib, lang_name)
-        import ctypes
-        lib = ctypes.CDLL(lang_lib)
-        func_name = f"tree_sitter_{lang_name.replace('-', '_')}"
-        func = getattr(lib, func_name)
-        func.restype = ctypes.py_object
-        capsule = func()
-        return Language(capsule)
-    import importlib
-    mod = importlib.import_module(f"tree_sitter_{lang_name}")
-    return Language(mod.language())
-
-
 def main():
     parser = argparse.ArgumentParser(description="Parse source file with tree-sitter")
     parser.add_argument("file", help="Path to source file")
@@ -76,11 +62,10 @@ def main():
     src_path = Path(args.file)
     source = src_path.read_bytes()
 
-    lang_name = args.language or src_path.suffix.lstrip(".") or "python"
-    lang_name = {"js": "javascript", "ts": "typescript", "py": "python", "rb": "ruby"}.get(lang_name, lang_name)
+    lang_name = args.language or language_for_path(str(src_path))
 
     language = get_language(lang_name, args.library)
-    parser_inst = _make_parser(language)
+    parser_inst = make_parser(language)
     tree = parser_inst.parse(source)
 
     if args.format == "sexp":

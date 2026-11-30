@@ -2,28 +2,37 @@
 import argparse
 import json
 import sys
-from src.kernel.orchestrator import SystemKernel
 
+from src.kernel.orchestrator import SystemKernel
 
 kernel = SystemKernel()
 
 
 def cmd_parse(args: dict) -> None:
-    ctx = kernel.analyze(args["file"], library=args.get("library"))
+    output = args.get("output", "ast")
+    filepath = args["file"]
+    library = args.get("library")
+
+    if output == "semantic":
+        ctx = kernel.analyze(filepath, library=library)
+        if ctx.has_error():
+            print(f"Error: {ctx.error}", file=sys.stderr)
+            sys.exit(1)
+        print(json.dumps(ctx.analysis.to_dict() if ctx.analysis else {}, indent=2))
+        return
+
+    ctx = kernel.parse_source(filepath, library=library)
     if ctx.has_error():
         print(f"Error: {ctx.error}", file=sys.stderr)
         sys.exit(1)
 
-    output = args.get("output", "ast")
     if output == "ast":
-        from src.core.ast_normalizer import normalize_full, node_to_dict
+        from src.core.ast_normalizer import node_to_dict, normalize_full
         full = normalize_full(ctx.parse_result) if ctx.parse_result else None
         print(json.dumps(node_to_dict(full) if full else {}, indent=2))
     elif output == "normalized":
         from src.core.ast_normalizer import node_to_dict
         print(json.dumps([node_to_dict(n) for n in ctx.normalized_nodes], indent=2))
-    elif output == "semantic":
-        print(json.dumps(ctx.analysis.to_dict() if ctx.analysis else {}, indent=2))
     elif output == "sexp":
         from src.core.ast_util import to_sexp
         if ctx.parse_result:
@@ -32,15 +41,20 @@ def cmd_parse(args: dict) -> None:
 
 def cmd_inspect(args: dict) -> None:
     mode = args.get("mode", "ast")
-    filepath = args["file"]
+    filepath = args.get("file")
     library = args.get("library")
 
+    workspace_only = (mode == "traverse" and args.get("workspace")) or mode == "search"
+    if not workspace_only and not filepath:
+        print("Error: 'file' argument is required for this mode", file=sys.stderr)
+        sys.exit(2)
+
     if mode == "ast":
-        ctx = kernel.analyze(filepath, library=library)
+        ctx = kernel.parse_source(filepath, library=library)
         if ctx.has_error():
             print(f"Error: {ctx.error}", file=sys.stderr)
             sys.exit(1)
-        from src.core.ast_normalizer import normalize_full, node_to_dict
+        from src.core.ast_normalizer import node_to_dict, normalize_full
         full = normalize_full(ctx.parse_result) if ctx.parse_result else None
         print(json.dumps(node_to_dict(full) if full else {}, indent=2))
     elif mode == "semantic":
@@ -74,9 +88,30 @@ def cmd_inspect(args: dict) -> None:
         traversal = args.get("traverse", "forward")
         symbol = args.get("symbol", "")
         target = args.get("target")
-        result = kernel.graph_traverse(filepath, symbol, traversal=traversal,
-                                       target=target, library=library)
+        if args.get("workspace"):
+            result = kernel.workspace_traverse(symbol, traversal=traversal, target=target)
+        else:
+            result = kernel.graph_traverse(filepath, symbol, traversal=traversal,
+                                           target=target, library=library)
         print(json.dumps(result, indent=2))
+    elif mode == "search":
+        query_str = (args.get("query") or args.get("symbol") or "").strip()
+        if not query_str:
+            print("Error: search mode requires --query or --symbol", file=sys.stderr)
+            sys.exit(2)
+        if query_str.startswith("tag:"):
+            tag = query_str[4:]
+            analyses = kernel.workspace.search_by_tag(tag)
+            matches = [{"file": a.file, "symbols": [s.name for s in a.symbols if tag in s.tags]}
+                       for a in analyses]
+        else:
+            analyses = kernel.workspace.search_by_name(query_str)
+            q = query_str.lower()
+            matches = [{"file": a.file, "symbols": [s.name for s in a.symbols if q in s.name.lower()]}
+                       for a in analyses]
+        matches = [m for m in matches if m["symbols"]]
+        print(json.dumps({"query": query_str, "count": len(matches),
+                          "matches": matches}, indent=2))
 
 
 def cmd_ai(args: dict) -> None:
@@ -100,10 +135,25 @@ def cmd_report(args: dict) -> None:
     print(json.dumps(result, indent=2))
 
 
-def cmd_diff(args: dict) -> None:
-    file_a = args["file_a"]
-    file_b = args["file_b"]
+def cmd_watch(args: dict) -> None:
+    from src.watch.file_watcher import FileWatcher
 
+    target = args["target"]
+    library = args.get("library")
+    watcher = FileWatcher(target, poll_interval=args.get("interval", 1.0))
+
+    def on_change(path: str) -> None:
+        ctx = kernel.analyze(path, library=library)
+        if ctx.has_error():
+            print(f"  {path}: error — {ctx.error}")
+        elif ctx.analysis:
+            print(f"  {path}: {len(ctx.analysis.symbols)} symbols, "
+                  f"{len(ctx.analysis.dependencies)} deps")
+
+    watcher.watch(on_change)
+
+
+def cmd_diff(args: dict) -> None:
     from src.cli.commands.diff import run as diff_run
     diff_run(args)
 
@@ -122,13 +172,15 @@ def main():
     p_parse.set_defaults(func="parse")
 
     p_inspect = sub.add_parser("inspect", help="Inspect with semantic/graph/query/traverse modes")
-    p_inspect.add_argument("file")
-    p_inspect.add_argument("--mode", "-m", choices=["ast", "semantic", "graph", "query", "traverse"], default="ast")
+    p_inspect.add_argument("file", nargs="?")
+    p_inspect.add_argument("--mode", "-m", choices=["ast", "semantic", "graph", "query", "traverse", "search"], default="ast")
     p_inspect.add_argument("--query", "-q", help="Query string (prefix with intent:/tag: or bare symbol name)")
     p_inspect.add_argument("--graph-format", choices=["json", "d3"], default="json")
     p_inspect.add_argument("--traverse", "-t", help="Graph traversal: reverse|forward|impact|path")
     p_inspect.add_argument("--symbol", "-s", help="Symbol name for graph traversal")
     p_inspect.add_argument("--target", help="Target symbol for path query")
+    p_inspect.add_argument("--workspace", action="store_true",
+                           help="Traverse the cross-file graph of all indexed files (traverse mode)")
     p_inspect.add_argument("--library", "-L")
     p_inspect.set_defaults(func="inspect")
 
@@ -151,6 +203,13 @@ def main():
     p_diff.add_argument("--json", action="store_true")
     p_diff.set_defaults(func="diff")
 
+    p_watch = sub.add_parser("watch", help="Watch a directory and re-analyze changed files")
+    p_watch.add_argument("target")
+    p_watch.add_argument("--interval", "-i", type=float, default=1.0,
+                         help="Poll interval in seconds (default: 1.0)")
+    p_watch.add_argument("--library", "-L")
+    p_watch.set_defaults(func="watch")
+
     args = parser.parse_args()
     cmd = args.func
     cmd_args = vars(args)
@@ -161,6 +220,7 @@ def main():
         "ai": cmd_ai,
         "report": cmd_report,
         "diff": cmd_diff,
+        "watch": cmd_watch,
     }
     dispatch[cmd](cmd_args)
 

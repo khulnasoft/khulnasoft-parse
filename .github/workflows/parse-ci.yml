@@ -17,13 +17,16 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Install Python dependencies
+      - name: Install package and test dependencies
         run: |
-          pip install tree-sitter
-          pip install tree-sitter-javascript tree-sitter-python tree-sitter-go
+          pip install -e ".[python,javascript,typescript,go,dev]"
       - name: Download parse binary
         run: ./download_parse.sh
-      - name: Run existing shell tests
+      - name: Run golden query tests (Go binary)
         run: ./test.sh
       - name: Run Python test harness (skips parse if LANGUAGE_SO unset)
         run: python tests/parse_test.py --mode all
+      - name: Run unit tests
+        run: pytest tests/test_kernel.py -q
+      - name: Lint
+        run: ruff check src tests examples

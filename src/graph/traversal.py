@@ -1,4 +1,5 @@
 from collections import deque
+
 from .relations import CodeGraph
 
 
@@ -30,11 +31,13 @@ def forward_lookup(graph: CodeGraph, symbol: str) -> list[dict]:
     return results
 
 
-def find_paths(graph: CodeGraph, source: str, target: str, max_depth: int = 10) -> list[list[str]]:
-    """Enumerate all simple paths from source to target (no repeated nodes per path).
+def find_paths(graph: CodeGraph, source: str, target: str, max_depth: int = 10,
+               max_paths: int = 100) -> list[list[str]]:
+    """Enumerate simple paths from source to target (no repeated nodes per path).
 
     Uses DFS with per-path cycle detection so alternative routes through shared
-    intermediate nodes are not pruned.
+    intermediate nodes are not pruned. Stops after *max_paths* results to bound
+    combinatorial blowup on dense graphs.
     """
     adj: dict[str, list[str]] = {}
     for e in graph.edges:
@@ -47,7 +50,7 @@ def find_paths(graph: CodeGraph, source: str, target: str, max_depth: int = 10) 
     paths: list[list[str]] = []
 
     def dfs(current: str, path: list[str]) -> None:
-        if len(path) > max_depth:
+        if len(paths) >= max_paths or len(path) > max_depth:
             return
         if _match_id(current, target):
             paths.append(list(path))
@@ -105,26 +108,3 @@ def _find_first_id(ids: dict[str, list[str]] | set[str], query: str) -> str | No
         if _match_id(stored, query):
             return stored
     return query
-
-
-def subgraph(graph: CodeGraph, symbols: list[str], depth: int = 1) -> CodeGraph:
-    """Extract a subgraph containing only the given symbols and their neighbours up to *depth*."""
-    keep_nodes = set(symbols)
-    boundary = set(symbols)
-
-    for _ in range(depth):
-        for e in graph.edges:
-            if e.source in boundary:
-                keep_nodes.add(e.target)
-            if e.target in boundary:
-                keep_nodes.add(e.source)
-        boundary = keep_nodes - boundary
-
-    sub = CodeGraph()
-    for n in graph.nodes:
-        if n.id in keep_nodes:
-            sub.add_node(n)
-    for e in graph.edges:
-        if e.source in keep_nodes and e.target in keep_nodes:
-            sub.add_edge(e)
-    return sub

@@ -31,10 +31,13 @@ def tag_symbol(name: str, node_type: str, docstring: str | None = None) -> list[
     doc_lower = (docstring or "").lower()
     text = f"{name_lower} {doc_lower}"
 
-    if node_type in ("function_declaration", "method_declaration", "function_definition"):
+    if node_type in ("function", "function_declaration", "function_definition",
+                     "method", "method_declaration", "method_definition", "arrow_function"):
         tags.add("function")
-    elif node_type in ("class_declaration", "class_definition"):
+    elif node_type in ("class", "class_declaration", "class_definition"):
         tags.add("class")
+    elif node_type in ("type", "interface_declaration", "type_definition", "struct"):
+        tags.add("type")
 
     for names, _types, tag in _TAG_PATTERNS:
         for n in names:

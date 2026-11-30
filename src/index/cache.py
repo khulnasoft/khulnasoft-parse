@@ -1,4 +1,5 @@
 from typing import Optional
+
 from src.contracts.types import FileAnalysis
 
 

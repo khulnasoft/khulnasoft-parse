@@ -1,124 +1,110 @@
+import difflib
 import json
-import subprocess
-import sys
 
-from src.core.parser import ParseResult, ASTNode
+from src.core.parser import ASTNode
+from src.kernel.orchestrator import SystemKernel
 
-
-def _flatten(node, prefix=""):
-    items = {}
-    pid = f"{prefix}/{node.type}"
-    items[pid] = node
-    for i, c in enumerate(node.children):
-        items.update(_flatten(c, f"{pid}/{i}"))
-    return items
+kernel = SystemKernel()
 
 
-def _parse_sexp(sexp: str, src: bytes) -> ASTNode:
-    import re
-    lines = sexp.strip().split("\n")
-    stack = []
-    root = None
-    for line in lines:
-        stripped = line.strip()
-        if not stripped or stripped == ")":
-            continue
-        match = re.match(r'^\((\w+)\s+\[.*?\]\s+\[.*?\]\s+"(.*?)"\)$', stripped)
-        if match:
-            node = ASTNode(type=match.group(1), start_byte=0, end_byte=0, start_point=(0, 0), end_point=(0, 0),
-                           is_named=True, text=match.group(2))
-            if stack:
-                stack[-1].children.append(node)
-            else:
-                root = node
-            continue
-        match = re.match(r'^\((\w+)\s', stripped)
-        if match:
-            node = ASTNode(type=match.group(1), start_byte=0, end_byte=0, start_point=(0, 0), end_point=(0, 0),
-                           is_named=True)
-            if stack:
-                stack[-1].children.append(node)
-            stack.append(node)
-            if root is None:
-                root = node
-    return root or ASTNode(type="program", start_byte=0, end_byte=0, start_point=(0, 0), end_point=(0, 0), is_named=True)
+def _key(node: ASTNode) -> str:
+    if node.text is not None:
+        return f"{node.type}\x00{node.text}"
+    return node.type
 
 
-def _parse_via_binary(fp: str) -> ParseResult:
-    parse_bin = "./parse"
-    try:
-        r = subprocess.run([parse_bin, "-file", fp], capture_output=True, timeout=30)
-    except FileNotFoundError:
-        print(f"Error: '{parse_bin}' binary not found. Run ./download_parse.sh first.", file=sys.stderr)
-        sys.exit(1)
-    except subprocess.TimeoutExpired:
-        print(f"Error: '{parse_bin}' timed out on {fp}", file=sys.stderr)
-        sys.exit(1)
+def _desc(node: ASTNode, path: str) -> dict:
+    d = {"path": path, "type": node.type,
+         "start_byte": node.start_byte, "end_byte": node.end_byte}
+    if node.text is not None:
+        d["text"] = node.text
+    return d
 
-    if r.returncode != 0:
-        stderr = r.stderr.decode().strip()
-        print(f"Error: '{parse_bin}' failed on {fp}: {stderr}", file=sys.stderr)
-        sys.exit(1)
 
-    stdout = r.stdout.decode().strip()
-    if not stdout:
-        print(f"Error: '{parse_bin}' produced empty output for {fp}", file=sys.stderr)
-        sys.exit(1)
+def _diff(a: ASTNode, b: ASTNode, path: str, out: dict) -> None:
+    if a.type != b.type:
+        out["modified"].append({"path": path, "a_type": a.type, "b_type": b.type})
+        return
+    if a.text is not None or b.text is not None:
+        if (a.text or "") != (b.text or ""):
+            out["modified"].append({"path": path, "type": a.type,
+                                    "a": a.text, "b": b.text})
+        return
 
-    text = open(fp, "rb").read()
-    return ParseResult(source_path=fp, language="?", root=_parse_sexp(stdout, text), source_text=text.decode())
+    a_keys = [_key(c) for c in a.children]
+    b_keys = [_key(c) for c in b.children]
+    matcher = difflib.SequenceMatcher(None, a_keys, b_keys, autojunk=False)
+    for tag, i1, i2, j1, j2 in matcher.get_opcodes():
+        if tag == "equal":
+            for k in range(i2 - i1):
+                _diff(a.children[i1 + k], b.children[j1 + k],
+                      f"{path}/{i1 + k}", out)
+        elif tag == "replace":
+            paired = min(i2 - i1, j2 - j1)
+            for k in range(paired):
+                _diff(a.children[i1 + k], b.children[j1 + k],
+                      f"{path}/{i1 + k}", out)
+            for k in range(paired, i2 - i1):
+                out["removed"].append(_desc(a.children[i1 + k], f"{path}/{i1 + k}"))
+            for k in range(paired, j2 - j1):
+                out["added"].append(_desc(b.children[j1 + k], f"{path}/{j1 + k}"))
+        elif tag == "delete":
+            for k in range(i1, i2):
+                out["removed"].append(_desc(a.children[k], f"{path}/{k}"))
+        elif tag == "insert":
+            for k in range(j1, j2):
+                out["added"].append(_desc(b.children[k], f"{path}/{k}"))
+
+
+def _parse(filepath: str):
+    ctx = kernel.parse_source(filepath)
+    if ctx.has_error():
+        raise RuntimeError(f"{filepath}: {ctx.error}")
+    if not ctx.parse_result:
+        raise RuntimeError(f"{filepath}: parse produced no result")
+    return ctx.parse_result.root, ctx.language
 
 
 def run(args: dict) -> None:
     file_a = args.get("file_a")
     file_b = args.get("file_b")
 
-    result_a = _parse_via_binary(file_a)
-    result_b = _parse_via_binary(file_b)
+    try:
+        root_a, lang_a = _parse(file_a)
+        root_b, lang_b = _parse(file_b)
+    except RuntimeError as e:
+        import sys
+        print(f"Error: {e}", file=sys.stderr)
+        sys.exit(1)
 
-    nodes_a = _flatten(result_a.root)
-    nodes_b = _flatten(result_b.root)
-
-    keys_a = set(nodes_a)
-    keys_b = set(nodes_b)
-
-    added = keys_b - keys_a
-    removed = keys_a - keys_b
-
-    common = keys_a & keys_b
-    modified = []
-    for k in common:
-        na = nodes_a[k]
-        nb = nodes_b[k]
-        if na.type != nb.type or (na.text or "") != (nb.text or ""):
-            modified.append(k)
+    out = {"added": [], "removed": [], "modified": []}
+    _diff(root_a, root_b, "root", out)
 
     diff = {
         "file_a": file_a,
         "file_b": file_b,
-        "added": sorted(added),
-        "removed": sorted(removed),
-        "modified": sorted(modified),
+        "language_a": lang_a,
+        "language_b": lang_b,
+        "added": out["added"],
+        "removed": out["removed"],
+        "modified": out["modified"],
         "summary": {
-            "total_a": len(nodes_a),
-            "total_b": len(nodes_b),
-            "added_count": len(added),
-            "removed_count": len(removed),
-            "modified_count": len(modified),
+            "added_count": len(out["added"]),
+            "removed_count": len(out["removed"]),
+            "modified_count": len(out["modified"]),
         },
     }
     if args.get("json"):
         print(json.dumps(diff, indent=2))
     else:
         print(f"Diff: {file_a} -> {file_b}")
-        print(f"  Added:   {len(added)} nodes")
-        print(f"  Removed: {len(removed)} nodes")
-        print(f"  Modified: {len(modified)} nodes")
-        if added:
-            print("\n  Added nodes:")
-            for k in sorted(added)[:10]:
-                print(f"    + {k}")
-        if removed:
-            print("\n  Removed nodes:")
-            for k in sorted(removed)[:10]:
-                print(f"    - {k}")
+        print(f"  Added:    {len(out['added'])} nodes")
+        print(f"  Removed:  {len(out['removed'])} nodes")
+        print(f"  Modified: {len(out['modified'])} nodes")
+        for label, items in (("Added", out["added"][:10]),
+                             ("Removed", out["removed"][:10]),
+                             ("Modified", out["modified"][:10])):
+            if items:
+                print(f"\n  {label}:")
+                for item in items:
+                    print(f"    {json.dumps(item, ensure_ascii=False)}")

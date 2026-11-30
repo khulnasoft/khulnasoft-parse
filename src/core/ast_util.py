@@ -1,4 +1,5 @@
 import json
+
 from .parser import ASTNode, ParseResult
 
 
@@ -37,25 +38,3 @@ def to_sexp(node: ASTNode, indent: int = 0) -> str:
         return "\n".join(parts)
     text = json.dumps(node.text or "")
     return f"{pad}({label} {text})"
-
-
-def normalize(result: ParseResult) -> dict:
-    decls, imports = [], []
-
-    def walk(node: ASTNode, depth: int = 0):
-        t = node.type
-        if t in ("function_declaration", "method_declaration", "class_declaration", "function_definition",
-                 "class_definition"):
-            name = ""
-            for c in node.children:
-                if c.type in ("name", "identifier"):
-                    name = c.text or ""
-                    break
-            decls.append({"type": t, "name": name, "start_byte": node.start_byte, "end_byte": node.end_byte})
-        if "import" in t and node.children:
-            imports.append({"type": t, "start_byte": node.start_byte, "end_byte": node.end_byte})
-        for c in node.children:
-            walk(c, depth + 1)
-
-    walk(result.root)
-    return {"language": result.language, "declarations": decls, "imports": imports}

@@ -1,13 +1,14 @@
 from typing import Optional
+
+from src.ai.explain import generate_explanation, summarize
 from src.contracts.types import FileAnalysis, QueryResult
-from src.graph.relations import CodeGraph
-from src.graph.traversal import impact_analysis, reverse_lookup, forward_lookup, find_paths
+from src.graph.traversal import find_paths, forward_lookup, impact_analysis, reverse_lookup
 from src.index.workspace import WorkspaceIndex
 from src.query.engine import QueryEngine
-from src.ai.explain import generate_explanation, summarize
 from src.watch.incremental_parser import IncrementalParser
+
 from .context import AnalysisContext
-from .pipeline import Pipeline, ParseStep, NormalizeStep, AnalyzeStep, GraphStep
+from .pipeline import AnalyzeStep, GraphStep, NormalizeStep, ParseStep, Pipeline
 
 
 class SystemKernel:
@@ -24,9 +25,9 @@ class SystemKernel:
         )
         self._incremental = IncrementalParser(self.workspace)
 
-    def analyze(self, filepath: str, library: Optional[str] = None) -> AnalysisContext:
-        ctx = AnalysisContext(filepath=filepath)
-        ctx.__dict__["_library"] = library
+    def analyze(self, filepath: str, library: Optional[str] = None,
+                index: bool = True) -> AnalysisContext:
+        ctx = AnalysisContext(filepath=filepath, library=library)
 
         cached = self.workspace.get(filepath)
         if cached:
@@ -40,9 +41,19 @@ class SystemKernel:
             return ctx
 
         ctx = self.pipeline.run(ctx)
-        if not ctx.has_error() and ctx.analysis:
+        if index and not ctx.has_error() and ctx.analysis:
             self.workspace.index_file(filepath, ctx.analysis)
         return ctx
+
+    def parse_source(self, filepath: str, library: Optional[str] = None) -> AnalysisContext:
+        """Fresh parse + normalize without semantic analysis or caching.
+
+        Use for output modes that need the raw AST (``parse -o ast|normalized|sexp``,
+        ``inspect --mode ast``) — cached ``FileAnalysis`` does not contain the AST.
+        """
+        ctx = AnalysisContext(filepath=filepath, library=library)
+        pipeline = Pipeline().add_step(ParseStep()).add_step(NormalizeStep())
+        return pipeline.run(ctx)
 
     def analyze_incremental(self, filepath: str, library: Optional[str] = None) -> Optional[FileAnalysis]:
         def _parse(fp: str) -> FileAnalysis:
@@ -89,47 +100,116 @@ class SystemKernel:
             return f"Error: {ctx.error}"
         return summarize(ctx.analysis)
 
+    @staticmethod
+    def _run_traversal(graph, symbol: str, traversal: str,
+                       target: Optional[str]) -> dict:
+        if traversal == "reverse":
+            return {"symbol": symbol, "results": reverse_lookup(graph, symbol)}
+        elif traversal == "impact":
+            return impact_analysis(graph, symbol)
+        elif traversal == "path" and target:
+            return {"symbol": symbol, "target": target,
+                    "paths": find_paths(graph, symbol, target)}
+        else:
+            return {"symbol": symbol, "results": forward_lookup(graph, symbol)}
+
     def graph_traverse(self, filepath: str, symbol: str, traversal: str = "forward",
                        target: Optional[str] = None, library: Optional[str] = None) -> dict:
         ctx = self.analyze(filepath, library=library)
         if ctx.has_error() or not ctx.graph:
             return {"error": ctx.error or "No graph available"}
+        return self._run_traversal(ctx.graph, symbol, traversal, target)
 
-        if traversal == "reverse":
-            return {"symbol": symbol, "results": reverse_lookup(ctx.graph, symbol)}
-        elif traversal == "impact":
-            return impact_analysis(ctx.graph, symbol)
-        elif traversal == "path" and target:
-            return {"symbol": symbol, "target": target,
-                    "paths": find_paths(ctx.graph, symbol, target)}
-        else:
-            return {"symbol": symbol, "results": forward_lookup(ctx.graph, symbol)}
+    def workspace_analyses(self) -> list:
+        analyses = []
+        for fp in self.workspace.list_indexed_files():
+            stored = self.workspace.store.load(fp)
+            if stored:
+                analyses.append(stored)
+        return analyses
 
-    def report(self, target_dir: str, library: Optional[str] = None) -> dict:
+    def workspace_traverse(self, symbol: str, traversal: str = "forward",
+                           target: Optional[str] = None) -> dict:
+        """Traverse the cross-file graph built from all indexed files."""
+        from src.graph.builder import build_from_reports
+        analyses = self.workspace_analyses()
+        if not analyses:
+            return {"error": "No indexed files — run 'report' or analyze files first"}
+        graph = build_from_reports(analyses)
+        return self._run_traversal(graph, symbol, traversal, target)
+
+    @staticmethod
+    def _ignore_spec(root) -> "object | None":
+        try:
+            import pathspec
+        except ImportError:
+            return None
+        patterns = []
+        for gi in root.rglob(".gitignore"):
+            try:
+                patterns.extend(gi.read_text().splitlines())
+            except OSError:
+                continue
+        if not patterns:
+            return None
+        gitignore_spec = getattr(pathspec, "GitIgnoreSpec", None)
+        if gitignore_spec is not None:
+            return gitignore_spec.from_lines(patterns)
+        return pathspec.PathSpec.from_lines("gitwildmatch", patterns)
+
+    def iter_source_files(self, target_dir: str):
+        """Yield parseable files under *target_dir*, skipping hidden dirs and gitignored paths."""
         from pathlib import Path
-        reports = []
-        extensions = {"py", "js", "ts", "go", "rb", "java", "rs", "c", "cpp", "cs", "kt", "php"}
-
-        for f in sorted(Path(target_dir).rglob("*")):
+        root = Path(target_dir)
+        extensions = {".py", ".js", ".jsx", ".ts", ".tsx", ".go", ".rb", ".java", ".rs",
+                      ".c", ".h", ".cpp", ".cxx", ".cc", ".hpp", ".cs", ".kt", ".php",
+                      ".swift", ".vue", ".dart", ".sh", ".bash", ".html", ".proto"}
+        spec = self._ignore_spec(root) if root.is_dir() else None
+        for f in sorted(root.rglob("*")):
             if not f.is_file():
                 continue
-            suffix = f.suffix.lstrip(".")
-            if suffix not in extensions:
-                continue
             try:
-                ctx = self.analyze(str(f), library=library)
-                if ctx.analysis:
-                    reports.append(ctx.analysis)
-            except Exception:
-                pass
+                rel = f.relative_to(root)
+            except ValueError:
+                rel = f
+            if any(part.startswith(".") for part in rel.parts):
+                continue
+            if spec is not None and spec.match_file(str(rel)):
+                continue
+            if f.suffix.lower() in extensions:
+                yield f
 
+    def report(self, target_dir: str, library: Optional[str] = None) -> dict:
         from src.graph.builder import build_from_reports
-        graph = build_from_reports(reports)
-        return {
+
+        analyses = []
+        indexed = []
+        errors = []
+        for f in self.iter_source_files(target_dir):
+            fp = str(f)
+            try:
+                ctx = self.analyze(fp, library=library, index=False)
+                if ctx.analysis:
+                    analyses.append(ctx.analysis)
+                    indexed.append((fp, ctx.analysis))
+                else:
+                    errors.append({"file": fp, "error": ctx.error or "no analysis produced"})
+            except Exception as e:
+                errors.append({"file": fp, "error": str(e)})
+
+        if indexed:
+            self.workspace.index_many(indexed)
+
+        result = {
             "target": target_dir,
-            "files_analyzed": len(reports),
-            "graph": {
-                "nodes": [{"id": n.id, "label": n.label, "kind": n.kind} for n in graph.nodes],
-                "edges": [{"source": e.source, "target": e.target, "relation": e.relation} for e in graph.edges],
-            },
+            "files_analyzed": len(analyses),
+            "files_failed": len(errors),
+            "errors": errors[:100],
         }
+        g = build_from_reports(analyses)
+        result["graph"] = {
+            "nodes": [{"id": n.id, "label": n.label, "kind": n.kind} for n in g.nodes],
+            "edges": [{"source": e.source, "target": e.target, "relation": e.relation}
+                      for e in g.edges],
+        }
+        return result

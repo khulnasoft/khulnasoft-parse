@@ -1,10 +1,14 @@
 from src.contracts.types import (
     Complexity,
-    Symbol,
-    ImportEdge as Import,
-    DependencyEdge as Call,
-    SourceLocation,
     FileAnalysis,
+    SourceLocation,
+    Symbol,
+)
+from src.contracts.types import (
+    DependencyEdge as Call,
+)
+from src.contracts.types import (
+    ImportEdge as Import,
 )
 
 FileReport = FileAnalysis

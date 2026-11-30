@@ -1,5 +1,6 @@
 from src.contracts.types import FileAnalysis
 from src.graph.relations import CodeGraph
+
 from .engine import AIEngine
 
 

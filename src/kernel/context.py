@@ -1,16 +1,17 @@
 from dataclasses import dataclass, field
 from typing import Optional
+
 from src.contracts.types import FileAnalysis
-from src.core.parser import ParseResult
 from src.core.ast_normalizer import NormalizedNode
+from src.core.parser import ParseResult
 from src.graph.relations import CodeGraph
-from src.contracts.types import QueryResult
 
 
 @dataclass
 class AnalysisContext:
     filepath: str = ""
     language: str = ""
+    library: Optional[str] = None
     source_text: str = ""
 
     parse_result: Optional[ParseResult] = None

@@ -1,8 +1,10 @@
 import json
 from typing import Optional
+
 from src.contracts.types import FileAnalysis
 from src.graph.relations import CodeGraph
 from src.graph.traversal import impact_analysis, reverse_lookup
+
 from .prompts import MODE_PROMPTS
 
 
@@ -23,13 +25,23 @@ class AIEngine:
 
         return self._call_llm(system, data)
 
+    _MAX_ITEMS = 200
+
     def _build_payload(self, analysis: FileAnalysis, graph: Optional[CodeGraph] = None) -> dict:
+        symbols = analysis.symbols[: self._MAX_ITEMS]
+        dependencies = analysis.dependencies[: self._MAX_ITEMS]
+        imports = analysis.imports[: self._MAX_ITEMS]
         payload = {
             "file": analysis.file,
             "language": analysis.language,
-            "symbols": [s.to_dict() for s in analysis.symbols],
-            "dependencies": [d.to_dict() for d in analysis.dependencies],
-            "imports": [i.to_dict() for i in analysis.imports],
+            "symbols": [s.to_dict() for s in symbols],
+            "dependencies": [d.to_dict() for d in dependencies],
+            "imports": [i.to_dict() for i in imports],
+        }
+        payload["truncated"] = {
+            "symbols": max(0, len(analysis.symbols) - len(symbols)),
+            "dependencies": max(0, len(analysis.dependencies) - len(dependencies)),
+            "imports": max(0, len(analysis.imports) - len(imports)),
         }
 
         if graph:
@@ -40,8 +52,10 @@ class AIEngine:
                     "node_kinds": list(set(n.kind for n in graph.nodes)),
                     "relation_types": list(set(e.relation for e in graph.edges)),
                 },
-                "nodes": [{"id": n.id, "kind": n.kind, "label": n.label} for n in graph.nodes],
-                "edges": [{"source": e.source, "target": e.target, "relation": e.relation} for e in graph.edges],
+                "nodes": [{"id": n.id, "kind": n.kind, "label": n.label}
+                          for n in graph.nodes[: self._MAX_ITEMS]],
+                "edges": [{"source": e.source, "target": e.target, "relation": e.relation}
+                          for e in graph.edges[: self._MAX_ITEMS]],
             }
 
             if analysis.symbols:

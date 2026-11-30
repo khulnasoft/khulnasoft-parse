@@ -49,17 +49,3 @@ def resolve_intent(intent: str) -> dict | None:
 
 def list_intents() -> list[str]:
     return sorted(INTENT_MAP.keys())
-
-
-def match_intents(symbol_tags: list[str], symbol_name: str, docstring: str | None = None) -> list[str]:
-    matched = []
-    text = " ".join(symbol_tags).lower()
-    text += f" {symbol_name.lower()}"
-    if docstring:
-        text += f" {docstring.lower()}"
-    for intent_name, intent_config in INTENT_MAP.items():
-        for kw in intent_config["keywords"]:
-            if kw.lower() in text:
-                matched.append(intent_name)
-                break
-    return matched

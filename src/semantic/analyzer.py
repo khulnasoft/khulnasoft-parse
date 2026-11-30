@@ -1,6 +1,7 @@
+from src.contracts.types import Complexity, DependencyEdge, FileAnalysis, ImportEdge, SourceLocation, Symbol
 from src.core.ast_normalizer import NormalizedNode
 from src.core.parser import ParseResult
-from src.contracts.types import FileAnalysis, Symbol, DependencyEdge, ImportEdge, SourceLocation, Complexity
+
 from .tagger import tag_symbol
 
 
@@ -19,12 +20,14 @@ def _classify_node_type(node_type: str) -> str:
 
 
 def _classify_visibility(node_type: str, name: str | None) -> str:
+    # Python-style convention: __x (mangled) is private, _x is protected,
+    # __x__ dunder is public. Applied uniformly as a heuristic.
     if name and name.startswith("__") and name.endswith("__"):
         return "public"
     if name and name.startswith("__"):
-        return "protected"
-    if name and name.startswith("_"):
         return "private"
+    if name and name.startswith("_"):
+        return "protected"
     return "public"
 
 
@@ -123,7 +126,7 @@ def analyze(result: ParseResult, normalized: list[NormalizedNode]) -> FileAnalys
                 visibility = _classify_visibility(t, n.name)
                 doc = _find_docstring(n)
                 sym = Symbol(
-                    name=n.name or n.type,
+                    name=n.name or f"{n.type}@{n.start_byte}",
                     kind=t,
                     visibility=visibility,
                     location=SourceLocation(file=result.source_path, start_byte=n.start_byte, end_byte=n.end_byte),

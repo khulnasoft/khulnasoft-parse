@@ -1,7 +1,8 @@
 from src.contracts.types import FileAnalysis, QueryResult
 from src.graph.relations import CodeGraph
-from src.graph.traversal import forward_lookup, reverse_lookup, find_paths
-from .intent_map import resolve_intent, list_intents
+from src.graph.traversal import forward_lookup, reverse_lookup
+
+from .intent_map import resolve_intent
 
 
 class QueryEngine:

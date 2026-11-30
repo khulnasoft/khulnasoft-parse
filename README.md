@@ -42,41 +42,54 @@
 
 ## ✨ Features
 
-| Capability | v1 | v2 |
+| Capability | v1 (Go binary) | v2 (Python engine) |
 |---|---|---|
-| AST parsing (30+ languages) | ✅ | ✅🔥 |
-| Tree‑sitter query engine | ✅ | ✅ unified |
+| AST parsing | ✅ 30+ languages | ✅ languages with installed `tree-sitter-*` packages |
+| Tree‑sitter query engine | ✅ `.scm` queries | 🟡 AST/semantic pipeline (queries not yet wired) |
 | **Semantic understanding** | ❌ | ✅ tags + intents |
-| **Dependency graph** | ❌ | ✅ traversal + impact analysis |
-| **AI reasoning** | ❌ | ✅ explain / review / design |
-| **Intent‑based search** | ❌ | ✅ `--intent "auth"` |
-| **AST diff** | ❌ | ✅ `parse diff old.py new.py` |
-| **Repo memory / caching** | ❌ | ✅ SQLite index |
-| **Incremental / watch mode** | ❌ | ✅ file watcher |
+| **Dependency graph** | ❌ | ✅ cross-file traversal + impact analysis |
+| **AI reasoning** | ❌ | ✅ explain / review / design (dry-run without API key) |
+| **Intent‑based search** | ❌ | ✅ `inspect --mode query --query "intent:auth"` |
+| **AST diff** | ❌ | ✅ `parse diff old.py new.py` (Python AST path) |
+| **Repo memory / caching** | ❌ | ✅ SQLite index (mtime+schema-version freshness) |
+| **Watch mode** | ❌ | ✅ `parse watch <dir>` |
 
 ---
 
 ## ⚡ Quick Start
 
 ```bash
-# 1. Download the native parser binary
-./download_parse.sh
+# 1. Install the Python engine (Python >= 3.10)
+pip install -e ".[python,javascript]"   # add more language extras as needed
 
 # 2. Parse a file — see AST
-./parse -file examples/example.js -named_only
+python -m src.cli.main parse test_files/test.py -o ast
 
-# 3. Parse with semantic analysis (v2)
-pip install tree-sitter tree-sitter-python tree-sitter-javascript
-python -m src.cli.main parse test_files/test.py --output semantic
+# 3. Semantic analysis (symbols, tags, complexity)
+python -m src.cli.main parse test_files/test.py -o semantic
 
-# 4. AI-powered code review (dry run)
+# 4. AI-powered code review (dry run without AI_API_KEY)
 python -m src.cli.main ai test_files/test.py --mode review
 
-# 5. Dependency graph
+# 5. Per-file dependency graph
 python -m src.cli.main inspect test_files/test.py --mode graph
 
-# 6. Intent‑based query
-python -m src.cli.main inspect test.py --mode query --query "intent:database"
+# 6. Index a repo, then run cross-file impact analysis
+python -m src.cli.main report test_files
+python -m src.cli.main inspect --mode traverse --workspace -t impact -s <symbol>
+
+# 7. Intent- and tag-based queries
+python -m src.cli.main inspect test_files/test.py --mode query --query "intent:database"
+python -m src.cli.main inspect --mode search --query "tag:authentication"
+
+# 8. Watch a directory for changes
+python -m src.cli.main watch test_files
+
+# 9. AST diff between two files
+python -m src.cli.main diff old.py new.py
+
+# 10. (Optional) native Go binary for .scm tag queries
+./download_parse.sh && ./parse -file test_files/test.py -use_tags_query -tags_query_dir queries
 ```
 
 ---
@@ -87,24 +100,26 @@ python -m src.cli.main inspect test.py --mode query --query "intent:database"
 |---|---|---|
 | **Core** | `src/core/` | Tree‑sitter wrapper, AST normalization |
 | **Semantic** | `src/semantic/` | Tags, intent inference, code analysis |
-| **Graph** | `src/graph/` | Builder, traversal, impact analysis, export (JSON/D3/Gexf) |
-| **Query** | `src/query/` | 2‑stage engine: intent → filters → graph traversal |
-| **Index** | `src/index/` | SQLite store, LRU cache, workspace manager |
+| **Graph** | `src/graph/` | Builder, cross-file traversal, impact analysis, export (JSON/D3) |
+| **Query** | `src/query/` | Intent → semantic filters engine |
+| **Index** | `src/index/` | SQLite store (mtime + schema-version freshness), cache, workspace |
 | **AI** | `src/ai/` | LLM wrapper, prompts, graph‑native explain/review/design |
-| **Watch** | `src/watch/` | File watcher, incremental parser |
-| **Contracts** | `src/contracts/` | Unified data types & interfaces (system contract) |
+| **Watch** | `src/watch/` | File watcher used by `parse watch` |
+| **Contracts** | `src/contracts/` | Unified data types (system contract) |
 | **Kernel** | `src/kernel/` | Orchestrator, context, pipeline (the "brain") |
-| **CLI** | `src/cli/` | Entrypoint, 5 commands |
+| **CLI** | `src/cli/` | Entrypoint — `parse`, `inspect`, `ai`, `report`, `diff`, `watch` |
 
 ---
 
 ## 📋 CLI Commands
 
 ```text
-parse   <file>          Parse → normalized / semantic / sexp output
-inspect <file>          AST / semantic / graph / query / traverse modes
+parse   <file>          Parse → ast / normalized / semantic / sexp output
+inspect [file]          AST / semantic / graph / query / traverse / search modes
+                        (--workspace traverses the cross-file index graph)
 ai      <file>          AI explanation, code review, or design reconstruction
-report  <dir>           Architecture report + dependency graph for a directory
+report  <dir>           Architecture report + cross-file dependency graph
+watch   <dir>           Re-analyze files as they change
 diff    <old> <new>     AST‑level diff with added / removed / modified nodes
 ```
 
@@ -138,7 +153,9 @@ Most captures include `@doc`. `@definition.*` also captures `@khulnasoft.paramet
 
 ---
 
-## 🌐 Supported Languages (30+)
+## 🌐 Supported Languages
+
+The **Go binary** supports 30+ languages via the `.scm` query corpus:
 
 ```
 ada  c  cpp  csharp  css  dart  go  hcl  html  java  javascript
@@ -147,15 +164,19 @@ php  protobuf  python  ruby  rust  shell  svelte  swift  toml
 tree_sitter_query  tsx  typescript  vue  yaml
 ```
 
+The **Python engine** supports any language with an installed `tree-sitter-*`
+grammar package — install per-language extras (e.g. `pip install -e ".[go,rust,java]"]`)
+or pass `--library` with a compiled grammar `.so`. See `src/core/languages.py`
+for the extension map.
+
 ---
 
 ## 🧪 Testing
 
 ```bash
-# Native parse binary tests
-./test.sh
-
-# Python parser tests (requires LANGUAGE_SO or skips gracefully)
+pip install -e ".[dev]"
+pytest tests/test_kernel.py -q   # unit tests for the Python engine
+./test.sh                        # golden tests for the Go binary (needs ./download_parse.sh)
 python tests/parse_test.py --mode all
 ```
 

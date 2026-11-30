@@ -1,4 +1,5 @@
 from abc import ABC, abstractmethod
+
 from .context import AnalysisContext
 
 
@@ -27,20 +28,19 @@ class Pipeline:
 class ParseStep(PipelineStep):
     def execute(self, ctx: AnalysisContext) -> AnalysisContext:
         from pathlib import Path
-        from examples.parse_example import get_language, _make_parser
+
+        from src.core.languages import get_language, language_for_path, make_parser, normalize_language_name
         from src.core.parser import ParseResult
         from src.core.tree_sitter_utils import ts_node_to_astnode
 
         try:
             src = Path(ctx.filepath).read_bytes()
             ctx.source_text = src.decode("utf-8", "replace")
-            lang = ctx.language or Path(ctx.filepath).suffix.lstrip(".") or "python"
-            lang = {"js": "javascript", "ts": "typescript", "py": "python", "rb": "ruby"}.get(lang, lang)
+            lang = normalize_language_name(ctx.language) if ctx.language else language_for_path(ctx.filepath)
             ctx.language = lang
 
-            library = ctx.__dict__.get("_library")
-            language = get_language(lang, library)
-            parser_inst = _make_parser(language)
+            language = get_language(lang, ctx.library)
+            parser_inst = make_parser(language)
             tree = parser_inst.parse(src)
 
             ctx.parse_result = ParseResult(
