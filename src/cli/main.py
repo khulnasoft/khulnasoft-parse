@@ -93,7 +93,10 @@ def cmd_inspect(args: dict) -> None:
 
             print(graph_json(ctx.graph) if ctx.graph else "{}")
     elif mode == "query":
-        query_str = args.get("query", "")
+        query_str = (args.get("query") or "").strip()
+        if not query_str:
+            print("Error: query mode requires --query", file=sys.stderr)
+            sys.exit(2)
         if query_str.startswith("intent:"):
             qr = kernel.query(filepath, query_str[7:], library=library)
         elif query_str.startswith("tag:"):

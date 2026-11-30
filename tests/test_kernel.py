@@ -1,27 +1,10 @@
 import os
 
-import pytest
-
 from src.contracts.types import DependencyEdge, FileAnalysis, Symbol
 from src.core.languages import language_for_path, normalize_language_name
 from src.graph.relations import CodeGraph, GraphEdge, GraphNode
 from src.graph.traversal import find_paths, impact_analysis, reverse_lookup
 from src.index.store import AnalysisStore
-from src.index.workspace import WorkspaceIndex
-from src.kernel.orchestrator import SystemKernel
-
-
-@pytest.fixture()
-def kernel():
-    return SystemKernel(workspace=WorkspaceIndex(db_path=":memory:"))
-
-
-@pytest.fixture()
-def py_file(tmp_path):
-    f = tmp_path / "sample.py"
-    f.write_text("def hello():\n    return 1\n\nclass Greeter:\n    def greet(self):\n        return hello()\n")
-    return str(f)
-
 
 # --- BUG-001 regression: cache freshness ---
 
