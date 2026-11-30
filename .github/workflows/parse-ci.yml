@@ -14,21 +14,20 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: astral-sh/setup-uv@v5
         with:
-          python-version: "3.12"
-      - name: Install package and test dependencies
-        run: |
-          pip install -e ".[python,javascript,typescript,go,dev]"
+          enable-cache: true
+      - name: Install dependencies
+        run: uv sync --extra python --extra javascript --extra typescript --extra go --extra dev
       - name: Download parse binary
         run: ./scripts/download_parse.sh
       - name: Run golden query tests (Go binary)
         run: ./scripts/test.sh
       - name: Run Python test harness (skips parse if LANGUAGE_SO unset)
-        run: python tests/parse_test.py --mode all
+        run: uv run python tests/parse_test.py --mode all
       - name: Unit tests
-        run: pytest tests/ -q --ignore=tests/parse_test.py
+        run: uv run pytest tests/ -q --ignore=tests/parse_test.py
       - name: Type check
-        run: mypy src/ --ignore-missing-imports --explicit-package-bases
+        run: uv run mypy src/ --ignore-missing-imports --explicit-package-bases
       - name: Lint
-        run: ruff check src tests examples
+        run: uv run ruff check src tests examples

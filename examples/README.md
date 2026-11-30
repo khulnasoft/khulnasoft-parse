@@ -3,7 +3,12 @@
 ## Prerequisites
 
 ```bash
-pip install tree-sitter tree-sitter-python tree-sitter-javascript tree-sitter-go
+# from the repo root — installs grammars into the uv-managed env
+uv sync --extra python --extra javascript --extra go
+# or ad-hoc, without touching the project env:
+uv run --with tree-sitter --with tree-sitter-python \
+       --with tree-sitter-javascript --with tree-sitter-go \
+       python examples/parse_example.py tests/test_files/test.py
 ```
 
 ## Usage
@@ -12,28 +17,28 @@ pip install tree-sitter tree-sitter-python tree-sitter-javascript tree-sitter-go
 
 ```bash
 # Auto-detect language from extension
-python parse_example.py ../tests/test_files/test.py
-python parse_example.py ../tests/test_files/test.js
+uv run python parse_example.py ../tests/test_files/test.py
+uv run python parse_example.py ../tests/test_files/test.js
 
 # Specify language explicitly
-python parse_example.py ../tests/test_files/test.py --language python
+uv run python parse_example.py ../tests/test_files/test.py --language python
 
 # S-expression output
-python parse_example.py ../tests/test_files/test.py --format sexp
+uv run python parse_example.py ../tests/test_files/test.py --format sexp
 
 # Use a compiled language .so (classic tree-sitter)
-python parse_example.py ../tests/test_files/test.py --library build/my-languages.so
+uv run python parse_example.py ../tests/test_files/test.py --library build/my-languages.so
 ```
 
 ### Run the test harness
 
 ```bash
 # Test the native parse binary (requires ./scripts/download_parse.sh first)
-python ../tests/parse_test.py --mode native
+uv run python ../tests/parse_test.py --mode native
 
 # Test the Python parser (requires a compiled tree-sitter language .so)
-LANGUAGE_SO=build/my-languages.so python ../tests/parse_test.py --mode python
+LANGUAGE_SO=build/my-languages.so uv run python ../tests/parse_test.py --mode python
 
 # Run both (Python portion skipped if LANGUAGE_SO is unset)
-python ../tests/parse_test.py --mode all
+uv run python ../tests/parse_test.py --mode all
 ```

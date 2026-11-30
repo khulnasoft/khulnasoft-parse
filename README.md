@@ -62,37 +62,37 @@
 ## ⚡ Quick Start
 
 ```bash
-# 1. Install the Python engine (Python >= 3.10)
-pip install -e ".[python,javascript]"   # add more language extras as needed
+# 1. Install the Python engine (Python >= 3.10, via uv — .python-version pins 3.12)
+uv sync --extra python --extra javascript   # add more language extras as needed
 
 # 2. Parse a file — see AST
-python -m src.cli.main parse tests/test_files/test.py -o ast
+uv run python -m src.cli.main parse tests/test_files/test.py -o ast
 
 # 3. Semantic analysis (symbols, tags, complexity)
-python -m src.cli.main parse tests/test_files/test.py -o semantic
+uv run python -m src.cli.main parse tests/test_files/test.py -o semantic
 
 # 3b. .scm tag queries (same corpus as the Go binary)
-python -m src.cli.main parse tests/test_files/test.py -o tags
+uv run python -m src.cli.main parse tests/test_files/test.py -o tags
 
 # 4. AI-powered code review (dry run without AI_API_KEY)
-python -m src.cli.main ai tests/test_files/test.py --mode review
+uv run python -m src.cli.main ai tests/test_files/test.py --mode review
 
 # 5. Per-file dependency graph
-python -m src.cli.main inspect tests/test_files/test.py --mode graph
+uv run python -m src.cli.main inspect tests/test_files/test.py --mode graph
 
 # 6. Index a repo, then run cross-file impact analysis
-python -m src.cli.main report tests/test_files
-python -m src.cli.main inspect --mode traverse --workspace -t impact -s <symbol>
+uv run python -m src.cli.main report tests/test_files
+uv run python -m src.cli.main inspect --mode traverse --workspace -t impact -s <symbol>
 
 # 7. Intent- and tag-based queries
-python -m src.cli.main inspect tests/test_files/test.py --mode query --query "intent:database"
-python -m src.cli.main inspect --mode search --query "tag:authentication"
+uv run python -m src.cli.main inspect tests/test_files/test.py --mode query --query "intent:database"
+uv run python -m src.cli.main inspect --mode search --query "tag:authentication"
 
 # 8. Watch a directory for changes
-python -m src.cli.main watch tests/test_files
+uv run python -m src.cli.main watch tests/test_files
 
 # 9. AST diff between two files
-python -m src.cli.main diff old.py new.py
+uv run python -m src.cli.main diff old.py new.py
 
 # 10. (Optional) native Go binary for .scm tag queries
 ./scripts/download_parse.sh && ./parse -file tests/test_files/test.py -use_tags_query -tags_query_dir queries
@@ -172,7 +172,7 @@ tree_sitter_query  tsx  typescript  vue  yaml
 ```
 
 The **Python engine** supports any language with an installed `tree-sitter-*`
-grammar package — install per-language extras (e.g. `pip install -e ".[go,rust,java]"]`)
+grammar package — install per-language extras (e.g. `uv sync --extra go --extra rust --extra java`)
 or pass `--library` with a compiled grammar `.so`. See `src/core/languages.py`
 for the extension map.
 
@@ -181,10 +181,10 @@ for the extension map.
 ## 🧪 Testing
 
 ```bash
-pip install -e ".[dev]"
-pytest tests/test_kernel.py -q   # unit tests for the Python engine
+uv sync --all-extras   # installs dev tools + all language grammars
+uv run pytest tests/ -q --ignore=tests/parse_test.py   # unit tests for the Python engine
 ./scripts/test.sh                        # golden tests for the Go binary (needs ./scripts/download_parse.sh)
-python tests/parse_test.py --mode all
+uv run python tests/parse_test.py --mode all
 ```
 
 ---
