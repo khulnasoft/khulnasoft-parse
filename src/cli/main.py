@@ -13,6 +13,11 @@ def cmd_parse(args: dict) -> None:
     filepath = args["file"]
     library = args.get("library")
 
+    if output == "tags":
+        print(json.dumps(kernel.tags(filepath, library=library,
+                                     queries_dir=args.get("query_dir")), indent=2))
+        return
+
     if output == "semantic":
         ctx = kernel.analyze(filepath, library=library)
         if ctx.has_error():
@@ -41,7 +46,7 @@ def cmd_parse(args: dict) -> None:
 
 def cmd_inspect(args: dict) -> None:
     mode = args.get("mode", "ast")
-    filepath = args.get("file")
+    filepath = args.get("file") or ""
     library = args.get("library")
 
     workspace_only = (mode == "traverse" and args.get("workspace")) or mode == "search"
@@ -94,6 +99,9 @@ def cmd_inspect(args: dict) -> None:
             result = kernel.graph_traverse(filepath, symbol, traversal=traversal,
                                            target=target, library=library)
         print(json.dumps(result, indent=2))
+    elif mode == "tags":
+        print(json.dumps(kernel.tags(filepath, library=library,
+                                     queries_dir=args.get("query_dir")), indent=2))
     elif mode == "search":
         query_str = (args.get("query") or args.get("symbol") or "").strip()
         if not query_str:
@@ -159,6 +167,9 @@ def cmd_diff(args: dict) -> None:
 
 
 def main():
+    # AST conversion/serialization is recursive; raise the limit so deeply
+    # nested sources (generated/minified code) don't hit RecursionError.
+    sys.setrecursionlimit(max(sys.getrecursionlimit(), 50000))
     parser = argparse.ArgumentParser(
         prog="parse",
         description="Semantic Code Intelligence Engine v2 — Kernel Orchestrated",
@@ -167,13 +178,14 @@ def main():
 
     p_parse = sub.add_parser("parse", help="Parse a file and output AST / semantic data")
     p_parse.add_argument("file")
-    p_parse.add_argument("--output", "-o", choices=["ast", "normalized", "semantic", "sexp"], default="ast")
+    p_parse.add_argument("--output", "-o", choices=["ast", "normalized", "semantic", "sexp", "tags"], default="ast")
     p_parse.add_argument("--library", "-L")
+    p_parse.add_argument("--query-dir", help="Override .scm queries directory (tags output)")
     p_parse.set_defaults(func="parse")
 
     p_inspect = sub.add_parser("inspect", help="Inspect with semantic/graph/query/traverse modes")
     p_inspect.add_argument("file", nargs="?")
-    p_inspect.add_argument("--mode", "-m", choices=["ast", "semantic", "graph", "query", "traverse", "search"], default="ast")
+    p_inspect.add_argument("--mode", "-m", choices=["ast", "semantic", "graph", "query", "traverse", "search", "tags"], default="ast")
     p_inspect.add_argument("--query", "-q", help="Query string (prefix with intent:/tag: or bare symbol name)")
     p_inspect.add_argument("--graph-format", choices=["json", "d3"], default="json")
     p_inspect.add_argument("--traverse", "-t", help="Graph traversal: reverse|forward|impact|path")
@@ -182,6 +194,7 @@ def main():
     p_inspect.add_argument("--workspace", action="store_true",
                            help="Traverse the cross-file graph of all indexed files (traverse mode)")
     p_inspect.add_argument("--library", "-L")
+    p_inspect.add_argument("--query-dir", help="Override .scm queries directory (tags mode)")
     p_inspect.set_defaults(func="inspect")
 
     p_ai = sub.add_parser("ai", help="AI analysis: explain, review, or design")

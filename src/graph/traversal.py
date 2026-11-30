@@ -86,7 +86,7 @@ def impact_analysis(graph: CodeGraph, symbol: str, depth: int = 3) -> dict:
 
 
 def _bfs_collect(adj: dict[str, list[str]], start: str, max_depth: int) -> set[str]:
-    collected = set()
+    collected: set[str] = set()
     matched_start = _find_first_id(adj, start)
     if matched_start is None:
         return collected

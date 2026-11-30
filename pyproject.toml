@@ -66,6 +66,7 @@ all-langs = [
 dev = [
     "pytest>=8.0",
     "ruff>=0.6",
+    "mypy>=1.8",
 ]
 
 [project.scripts]
@@ -85,3 +86,6 @@ ignore = ["E501"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.setuptools.package-data]
+"src.query" = ["queries/*.scm"]

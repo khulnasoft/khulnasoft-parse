@@ -98,13 +98,22 @@
 
 ## P3 — Low / Deferred
 
-- [ ] DX-003 — `.parse/` DB path → user cache dir or `--index` flag
+- [x] DX-003 — `.parse/` DB path → user cache dir or `--index` flag
   - Category: DX · Effort: XS · Source: ISSUES B17
-  - Note: `PARSE_INDEX_DB` env override already exists; default kept at `./.parse` for backward compatibility
+  - **Decision (2026-11-30):** keep `./.parse/index.db` default — per-project index matches `.pytest_cache`-style tooling conventions and avoids cross-project symbol leakage; `PARSE_INDEX_DB` env override covers custom locations. No code change needed; documented here as resolved-by-decision.
 
-- [ ] ARCH-002 — Wire `.scm` query corpus into Python engine (`Language.query`)
+- [x] ARCH-002 — Wire `.scm` query corpus into Python engine (`Language.query`)
   - Category: Strategic · Effort: L · Dependencies: stable analyzer output
-  - Would unify the Go-binary and Python tracks (see ROADMAP Phase 6 / SUGGESTIONS R4 option a)
+  - Done 2026-11-30: `src/query/scm.py` compiles every top-level pattern of `queries/<lang>_*.scm` individually via `tree_sitter.Query` (per-pattern resilience to grammar drift); evaluates custom predicates `#has-parent?`/`#not-has-parent?`/`#has-type?` (standard `#eq?`/`#match?`/etc. are auto-applied by the binding); `#set!` surfaced via `pattern_settings`; `#select-adjacent!`/`#lineage-from-name!` treated as pass-through metadata
+  - CLI: `parse -o tags <file>` and `inspect -m tags <file>` (+ `--query-dir`, `$PARSE_QUERY_DIR`); `kernel.tags()`
+  - Verified: `test_files/test.py` → 18 symbols + 3 call refs matching golden semantics (decorated defs deduped to outermost span, `__init__`→constructor, imports name module w/ named imports in captures); JS corpus parity confirmed (no class_declaration pattern exists in corpus — same as golden)
+  - Tests: `tests/test_scm_tags.py` — 20 tests
+  - Follow-ups: ~~lineage output~~ done (span-containment `lineage`/`lineage_types` fields, verified vs golden); corpus gaps (e.g. JS class_declaration) are upstream query work — adding patterns would break Go-binary golden parity; `queries/` wheel packaging resolved separately as DX-004
+  - Multi-language smoke (2026-11-30): fixed `typescript`/`tsx` language resolution — `tree-sitter-typescript` exposes `language_typescript()`/`language_tsx()` (no `tree_sitter_tsx`/bare `language()`); added `_MODULE_ATTR` override in `src/core/languages.py`. Verified py/js/ts/tsx/go. Known limitation: several `typescript_*.scm` patterns fail to compile against tree-sitter-typescript 0.23.2 (corpus targets a different grammar version, e.g. expects `object_type` where grammar emits `interface_body`) — surfaced as per-pattern warnings; patching shared corpus deferred to avoid Go-binary golden drift.
+
+- [x] DX-004 — Ship `queries/` corpus inside the Python wheel/sdist
+  - Category: DX/Packaging · Effort: S · Source: ARCH-002 follow-up
+  - Done 2026-11-30: corpus moved to `src/query/queries/` (canonical, inside package); root `queries/` kept as symlink so `-tags_query_dir queries` and all docs/scripts keep working; `[tool.setuptools.package-data]` + `MANIFEST.in` ship the 47 `.scm` files; `find_queries_dir` prefers the packaged copy. Verified: wheel contains all `.scm` files and `parse -o tags` works from a clean venv wheel install.
 
 - [ ] FEAT-004 — LSP server mode / SARIF output / versioned JSON schemas
   - Category: Advanced · Effort: L–XL · Gate: user validation

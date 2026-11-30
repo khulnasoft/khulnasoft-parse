@@ -1,6 +1,6 @@
 # Implementation Roadmap
 
-> **Progress (2026-11-30):** Phase 1 ✅ complete · Phase 2 ✅ complete · Phase 3 ✅ substantially complete (cross-file graph, report fixes, watch mode, search) · Phase 4 ◐ partial (dedup/path-cap/LIKE done; recursion + parallel report deferred) · Phase 5 ◐ partial (pytest suite + ruff in CI done; mypy + doc consolidation deferred) · Phase 6 ⬜ not started (strategic `.scm`-in-Python decision pending — ARCH-002)
+> **Progress (2026-11-30):** Phase 1 ✅ complete · Phase 2 ✅ complete · Phase 3 ✅ substantially complete (cross-file graph, report fixes, watch mode, search) · Phase 4 ◐ partial (dedup/path-cap/LIKE done; recursion + parallel report deferred) · Phase 5 ✅ complete (pytest + ruff + **mypy clean & CI-enforced**) · Phase 6 ✅ core decision executed — **R4 resolved as Python-unified**: `src/query/scm.py` runs the `queries/*.scm` corpus via `tree_sitter.Query` (`parse -o tags`, `inspect -m tags`); remaining Phase 6 items: lineage output, LSP/SARIF (FEAT-004 gated); wheel packaging done (DX-004)
 
 Dependency-aware sequencing. Each phase has objectives, tasks, and completion criteria. Adjust scope to the R4 strategy decision (Python-unified vs binary-primary).
 
@@ -47,7 +47,7 @@ Dependency-aware sequencing. Each phase has objectives, tasks, and completion cr
 | 3.1 | Cross-file graph: resolve call targets against `WorkspaceIndex` symbol index; import edges → module/file nodes; unique node ids incl. `start_byte` | M (R6, fixes B4, B8) |
 | 3.2 | `report`: `.gitignore`-aware scanning (`pathspec`), per-file error list, batch commits | S (R7) |
 | 3.3 | Watch decision: add `watch`/`serve` subcommand using `src/watch/` + incremental re-analysis, **or** delete module and correct README | S (R9) |
-| 3.4 | If R4=Python-unified: `src/core/queries.py` running `queries/*.scm` via `Language.query`; port golden tests | M–L |
+| 3.4 | ~~If R4=Python-unified: `src/core/queries.py` running `queries/*.scm` via `Language.query`; port golden tests~~ → **done as `src/query/scm.py`** (`parse -o tags` / `inspect -m tags`) | M–L ✅ |
 | 3.5 | Expose index search (`inspect --mode search`) using existing `search_by_*` | XS (R12) |
 
 **Dependencies:** Phase 2 (clean structure), Phase 1 (fresh index). **Done when:** `inspect --mode traverse --traverse impact` shows cross-file dependents after multi-file indexing; `report` on a repo returns errors, not silence.

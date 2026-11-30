@@ -51,23 +51,27 @@ class QueryEngine:
 
         # Stage 2: Graph traversal for matched symbols
         graph_edges = []
+        seen_edges = set()
         if self.graph and matched_symbols:
             for sym_name in list(matched_symbols)[:5]:
                 for e in self.graph.edges:
-                    if e.source == sym_name:
-                        graph_edges.append({"source": e.source, "target": e.target, "relation": e.relation})
-                    elif e.target == sym_name:
-                        graph_edges.append({"source": e.source, "target": e.target, "relation": e.relation})
+                    if e.source == sym_name or e.target == sym_name:
+                        sig = (e.source, e.target, e.relation)
+                        if sig not in seen_edges:
+                            seen_edges.add(sig)
+                            graph_edges.append({"source": e.source, "target": e.target,
+                                                "relation": e.relation})
 
         return QueryResult(
             intent=intent,
             matches=matches,
             symbols=sorted(matched_symbols),
             count=len(matches),
+            graph_edges=graph_edges,
         )
 
     def by_symbol(self, name: str) -> QueryResult:
-        matches = []
+        matches: list[dict] = []
         for sym in self.analysis.symbols:
             if name.lower() in sym.name.lower():
                 matches.append({
@@ -80,7 +84,7 @@ class QueryEngine:
                            symbols=[m["symbol"] for m in matches], count=len(matches))
 
     def by_tag(self, tag: str) -> QueryResult:
-        matches = []
+        matches: list[dict] = []
         for sym in self.analysis.symbols:
             if tag in sym.tags:
                 matches.append({"symbol": sym.name, "kind": sym.kind, "tags": sym.tags})

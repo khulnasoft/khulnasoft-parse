@@ -66,8 +66,8 @@ def _parse(filepath: str):
 
 
 def run(args: dict) -> None:
-    file_a = args.get("file_a")
-    file_b = args.get("file_b")
+    file_a = args.get("file_a") or ""
+    file_b = args.get("file_b") or ""
 
     try:
         root_a, lang_a = _parse(file_a)
@@ -77,7 +77,7 @@ def run(args: dict) -> None:
         print(f"Error: {e}", file=sys.stderr)
         sys.exit(1)
 
-    out = {"added": [], "removed": [], "modified": []}
+    out: dict = {"added": [], "removed": [], "modified": []}
     _diff(root_a, root_b, "root", out)
 
     diff = {

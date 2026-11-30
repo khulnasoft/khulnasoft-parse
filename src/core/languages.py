@@ -11,8 +11,8 @@ try:
     from tree_sitter import Language, Parser
     _HAS_SET_LANGUAGE = hasattr(Parser, "set_language")
 except ImportError:  # pragma: no cover - tree-sitter is a hard dependency
-    Language = None
-    Parser = None
+    Language = None  # type: ignore
+    Parser = None  # type: ignore
     _HAS_SET_LANGUAGE = False
 
 # File suffix -> tree-sitter language module name (``tree_sitter_<name>``).
@@ -68,6 +68,13 @@ LANGUAGE_ALIASES = {
 
 DEFAULT_LANGUAGE = "python"
 
+# Languages whose tree-sitter PyPI package / entry point differs from the
+# ``tree_sitter_<name>`` convention: language name -> (module, attribute).
+_MODULE_ATTR = {
+    "tsx": ("tree_sitter_typescript", "language_tsx"),
+    "typescript": ("tree_sitter_typescript", "language_typescript"),
+}
+
 
 def language_for_path(filepath: str) -> str:
     """Resolve a file path to a tree-sitter language module name."""
@@ -99,7 +106,7 @@ def get_language(lang_name: str, lang_lib: str | None = None):
     lang_name = normalize_language_name(lang_name)
     if lang_lib:
         if _HAS_SET_LANGUAGE:
-            return Language(lang_lib, lang_name)
+            return Language(lang_lib, lang_name)  # type: ignore[call-overload]
         import ctypes
         lib = ctypes.CDLL(lang_lib)
         func_name = f"tree_sitter_{lang_name.replace('-', '_')}"
@@ -107,5 +114,10 @@ def get_language(lang_name: str, lang_lib: str | None = None):
         func.restype = ctypes.py_object
         capsule = func()
         return Language(capsule)
+    override = _MODULE_ATTR.get(lang_name)
+    if override:
+        mod_name, attr = override
+        mod = importlib.import_module(mod_name)
+        return Language(getattr(mod, attr)())
     mod = importlib.import_module(f"tree_sitter_{lang_name}")
     return Language(mod.language())

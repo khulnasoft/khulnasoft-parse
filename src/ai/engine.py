@@ -31,7 +31,7 @@ class AIEngine:
         symbols = analysis.symbols[: self._MAX_ITEMS]
         dependencies = analysis.dependencies[: self._MAX_ITEMS]
         imports = analysis.imports[: self._MAX_ITEMS]
-        payload = {
+        payload: dict = {
             "file": analysis.file,
             "language": analysis.language,
             "symbols": [s.to_dict() for s in symbols],

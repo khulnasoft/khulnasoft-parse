@@ -4,5 +4,7 @@ parse
 __pycache__/
 *.pyc
 .DS_Store
-khulnasoft_parse.egg-info/
 *.egg-info/
+build/
+dist/
+.venv/

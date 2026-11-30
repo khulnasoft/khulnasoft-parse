@@ -13,7 +13,7 @@ class FileWatcher:
         self._running = False
 
     def _get_files(self) -> list[Path]:
-        files = []
+        files: list[Path] = []
         for ext in self.extensions:
             files.extend(self.root.rglob(f"*{ext}"))
         return files

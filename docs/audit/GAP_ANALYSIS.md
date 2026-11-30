@@ -7,8 +7,8 @@
 
 | Feature | Status | Evidence / remaining gap |
 |---|---|---|
-| AST parsing | ✅ | Python path works for any installed `tree-sitter-*` grammar; `src/core/languages.py` registry covers ~40 suffixes. ".scm" corpus still Go-binary-only (ARCH-002) |
-| Tree-sitter query engine (`.scm`) | 🟡 | Queries run only in Go binary; Python `Language.query` not yet wired — strategic gap remains |
+| AST parsing | ✅ | Python path works for any installed `tree-sitter-*` grammar; `src/core/languages.py` registry covers ~40 suffixes. ".scm" corpus now runs in Python too (`src/query/scm.py`) |
+| Tree-sitter query engine (`.scm`) | ✅ | `parse -o tags` / `inspect -m tags` execute `queries/*.scm` natively; custom predicates handled; per-pattern compile resilience |
 | Semantic understanding (tags, intents) | ✅ | Kind-tags bug fixed (`function`/`class`/`type` now assigned); 8 intents; heuristic keyword tagger |
 | Dependency graph | ✅ | **Cross-file resolution implemented** in `build_from_reports`; same-file preference, ambiguous→all candidates |
 | Graph traversal / impact | ✅ | `inspect --mode traverse` (per-file) and `--workspace` (indexed cross-file graph); `find_paths` capped at 100 |
@@ -28,9 +28,9 @@
 
 | Gap ID | Capability | Current state | Why it matters | Proposed solution | Priority | Effort | Deps | Status |
 |---|---|---|---|---|---|---|---|---|
-| G-01 | `.scm` queries in Python engine | 🟡 binary-only | Unifies tracks; removes binary supply-chain dependency; enables 30+ language tags in Python path | `src/core/queries.py` via `Language.query()` over `queries/*.scm`; port golden tests | P1 | L | stable analyzer | OPEN (ARCH-002) |
+| G-01 | `.scm` queries in Python engine | ✅ `src/query/scm.py` runs corpus via `tree_sitter.Query`; `parse -o tags` / `inspect -m tags`; custom predicates evaluated; golden-parity verified on py/js; corpus shipped in wheel (DX-004) | Lineage output (`#lineage-from-name!`) not yet emitted | `src/query/scm.py`; `--query-dir`/`PARSE_QUERY_DIR` | P1 | L | stable analyzer | ✅ DONE (ARCH-002) |
 | G-02 | Release pipeline for binary assets | 🔴 | SEC-001 residual: platform assets + `parse.sha256` not published | Publish `parse-<os>-<arch>.gz` + checksums in releases | P2 | M | release infra access | OPEN |
-| G-03 | Workspace graph freshness for traverse | 🟡 | `workspace_traverse` loads stored analyses without per-file mtime re-check (version-filtered only) | Re-stat indexed files or document `report`-first workflow | P2 | S | BUG-001 done | OPEN |
+| G-03 | Workspace graph freshness for traverse | ✅ `workspace_analyses` now freshness-checks every indexed file and re-analyzes stale/missing entries | Self-healing index on `inspect --mode traverse --workspace` | `kernel.workspace_analyses(refresh=True)` | P2 | S | BUG-001 done | ✅ DONE |
 
 ### High-value
 

@@ -2,7 +2,7 @@
 
 Severity: Critical / High / Medium / Low. Confidence: Confirmed (reproduced or directly read) / Likely / Potential.
 
-> **Resolution status (2026-11-30 implementation session):** B1 ✅ fixed (pyproject `requires-python>=3.10`) · B2 ✅ fixed (mtime+size+version freshness) · B3 ✅ fixed (`parse_source` for AST modes) · B4 ✅ fixed (cross-file resolution in `build_from_reports` + `--workspace` traverse) · B5 ✅ fixed (diff rewritten on Python AST path) · B6 ✅ fixed (`iter_source_files` + error surfacing + batch commits) · B7 ⚠️ partially (stage-2 still computes unused `graph_edges` — see note) · B8 ✅ fixed (`type@start_byte` names) · B9 ⏸️ deferred (no observed failure) · B10 ✅ fixed (LIKE escaping; substring semantics retained) · B11 ✅ fixed (Python-style visibility) · B12 ✅ fixed (`max_paths=100`) · B13 ✅ fixed (set-backed dedup) · B14 ✅ fixed (`AnalysisContext.library`) · B15 ✅ resolved (deleted) · B16 ✅ fixed (200-item payload cap) · B17 ⏸️ deferred (`PARSE_INDEX_DB` override exists)
+> **Resolution status (2026-11-30 implementation session):** B1 ✅ fixed (pyproject `requires-python>=3.10`) · B2 ✅ fixed (mtime+size+version freshness) · B3 ✅ fixed (`parse_source` for AST modes) · B4 ✅ fixed (cross-file resolution in `build_from_reports` + `--workspace` traverse) · B5 ✅ fixed (diff rewritten on Python AST path) · B6 ✅ fixed (`iter_source_files` + error surfacing + batch commits) · B7 ✅ fixed (`graph_edges` now returned in `QueryResult`, deduped) · B8 ✅ fixed (`type@start_byte` names) · B9 ◐ mitigated (`sys.setrecursionlimit(50000)` at CLI entry; full iterative walkers still deferred — no observed failure) · B10 ✅ fixed (LIKE escaping; substring semantics retained) · B11 ✅ fixed (Python-style visibility) · B12 ✅ fixed (`max_paths=100`) · B13 ✅ fixed (set-backed dedup) · B14 ✅ fixed (`AnalysisContext.library`) · B15 ✅ resolved (deleted) · B16 ✅ fixed (200-item payload cap) · B17 ⏸️ deferred (`PARSE_INDEX_DB` override exists)
 >
 > **New issues found & fixed during implementation:** kind-tags never assigned (`tag_symbol` checked raw node types but received `sym.kind`) — fixed in `tagger.py`; missing analysis schema version let logic changes serve stale cached analyses — fixed via `ANALYSIS_SCHEMA_VERSION`.
 
@@ -127,7 +127,10 @@ Severity: Critical / High / Medium / Low. Confidence: Confirmed (reproduced or d
 | Report error surfacing + gitignore respect (B6) | ✅ Done |
 | Watch subsystem | ✅ Wired to `parse watch` |
 | O(n²) graph dedup, LIKE search, path explosion | ✅ Fixed; recursion (B9) deferred — no observed failure |
-| Duplicate CI workflows | ✅ Consolidated; pytest + ruff added |
+| Duplicate CI workflows | ✅ Consolidated; pytest + ruff + mypy added |
+| mypy debt (49 errors) | ✅ All fixed — `mypy src/` clean, enforced in CI |
+| QueryEngine stage-2 dead computation (B7) | ✅ `graph_edges` now returned in `QueryResult` (deduped) |
 | Review-artifact docs at root | ⏸ Deferred (P3) — user docs left in place |
-| `.scm` queries in Python path | ⬜ Open — ARCH-002 strategic task |
+| `.scm` queries in Python path | ✅ Done — `src/query/scm.py` + `parse -o tags`/`inspect -m tags` (ARCH-002); corpus shipped in wheels (DX-004); **lineage output implemented** (span-containment, golden-parity verified) |
+| Workspace-graph freshness (G-03) | ✅ `workspace_analyses` re-validates mtime/size and re-analyzes stale entries |
 | Release-pipeline checksums | ⬜ Open — needs release infra (G-02) |

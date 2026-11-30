@@ -78,7 +78,7 @@ class WorkspaceIndex:
         return Path(filepath).suffix.lower() in PARSEABLE_EXTENSIONS
 
     def find_source_files(self) -> list[Path]:
-        files = []
+        files: list[Path] = []
         for ext in PARSEABLE_EXTENSIONS:
             files.extend(self.root.rglob(f"*{ext}"))
         return sorted(set(files))

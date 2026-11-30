@@ -45,7 +45,7 @@
 | Capability | v1 (Go binary) | v2 (Python engine) |
 |---|---|---|
 | AST parsing | ✅ 30+ languages | ✅ languages with installed `tree-sitter-*` packages |
-| Tree‑sitter query engine | ✅ `.scm` queries | 🟡 AST/semantic pipeline (queries not yet wired) |
+| Tree‑sitter query engine | ✅ `.scm` queries | ✅ `parse -o tags` / `inspect -m tags` run `queries/*.scm` natively |
 | **Semantic understanding** | ❌ | ✅ tags + intents |
 | **Dependency graph** | ❌ | ✅ cross-file traversal + impact analysis |
 | **AI reasoning** | ❌ | ✅ explain / review / design (dry-run without API key) |
@@ -67,6 +67,9 @@ python -m src.cli.main parse test_files/test.py -o ast
 
 # 3. Semantic analysis (symbols, tags, complexity)
 python -m src.cli.main parse test_files/test.py -o semantic
+
+# 3b. .scm tag queries (same corpus as the Go binary)
+python -m src.cli.main parse test_files/test.py -o tags
 
 # 4. AI-powered code review (dry run without AI_API_KEY)
 python -m src.cli.main ai test_files/test.py --mode review
@@ -101,7 +104,7 @@ python -m src.cli.main diff old.py new.py
 | **Core** | `src/core/` | Tree‑sitter wrapper, AST normalization |
 | **Semantic** | `src/semantic/` | Tags, intent inference, code analysis |
 | **Graph** | `src/graph/` | Builder, cross-file traversal, impact analysis, export (JSON/D3) |
-| **Query** | `src/query/` | Intent → semantic filters engine |
+| **Query** | `src/query/` | Intent → semantic filters engine + `.scm` tag-query runner (`scm.py`) |
 | **Index** | `src/index/` | SQLite store (mtime + schema-version freshness), cache, workspace |
 | **AI** | `src/ai/` | LLM wrapper, prompts, graph‑native explain/review/design |
 | **Watch** | `src/watch/` | File watcher used by `parse watch` |
@@ -114,8 +117,8 @@ python -m src.cli.main diff old.py new.py
 ## 📋 CLI Commands
 
 ```text
-parse   <file>          Parse → ast / normalized / semantic / sexp output
-inspect [file]          AST / semantic / graph / query / traverse / search modes
+parse   <file>          Parse → ast / normalized / semantic / sexp / tags output
+inspect [file]          AST / semantic / graph / query / traverse / search / tags modes
                         (--workspace traverses the cross-file index graph)
 ai      <file>          AI explanation, code review, or design reconstruction
 report  <dir>           Architecture report + cross-file dependency graph

@@ -209,3 +209,37 @@ def test_iter_source_files_skips_hidden_and_gitignored(kernel, tmp_path):
     assert str(tmp_path / ".hidden.py") not in files
     assert not any(".git" in f for f in files)
     assert not any(f.endswith(".txt") for f in files)
+
+
+# --- G-03 regression: workspace traverse refreshes stale index entries ---
+
+def test_workspace_traverse_refreshes_stale_file(kernel, tmp_path):
+    a = tmp_path / "a.py"
+    b = tmp_path / "b.py"
+    a.write_text("def helper():\n    pass\n")
+    b.write_text("def main():\n    helper()\n")
+    kernel.report(str(tmp_path))
+
+    before = kernel.workspace_traverse("helper", traversal="reverse")
+    assert before.get("indexed_files") == 2
+    assert before.get("refreshed_files") == 0
+
+    # Edit a.py: add a new symbol; the stale index entry must be refreshed.
+    a.write_text("def helper():\n    pass\n\ndef added_later():\n    pass\n")
+    os.utime(str(a), None)
+    after = kernel.workspace_traverse("helper", traversal="reverse")
+    assert after.get("refreshed_files") == 1
+    # The refreshed analysis is re-indexed: new symbol is searchable.
+    names = {s.name for an in kernel.workspace_analyses()[0] for s in an.symbols}
+    assert "added_later" in names
+
+
+def test_workspace_traverse_drops_deleted_files(kernel, tmp_path):
+    a = tmp_path / "a.py"
+    a.write_text("def only_here():\n    pass\n")
+    kernel.report(str(tmp_path))
+    assert kernel.workspace_traverse("only_here")["indexed_files"] == 1
+
+    a.unlink()
+    res = kernel.workspace_traverse("only_here")
+    assert res.get("indexed_files") == 0 or "error" in res

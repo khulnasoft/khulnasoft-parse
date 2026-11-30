@@ -26,7 +26,9 @@ jobs:
         run: ./test.sh
       - name: Run Python test harness (skips parse if LANGUAGE_SO unset)
         run: python tests/parse_test.py --mode all
-      - name: Run unit tests
-        run: pytest tests/test_kernel.py -q
+      - name: Unit tests
+        run: pytest tests/ -q --ignore=tests/parse_test.py
+      - name: Type check
+        run: mypy src/ --ignore-missing-imports --explicit-package-bases
       - name: Lint
         run: ruff check src tests examples

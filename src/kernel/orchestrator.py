@@ -1,4 +1,4 @@
-from typing import Optional
+from typing import Any, Optional
 
 from src.ai.explain import generate_explanation, summarize
 from src.contracts.types import FileAnalysis, QueryResult
@@ -54,6 +54,24 @@ class SystemKernel:
         ctx = AnalysisContext(filepath=filepath, library=library)
         pipeline = Pipeline().add_step(ParseStep()).add_step(NormalizeStep())
         return pipeline.run(ctx)
+
+    def tags(self, filepath: str, library: Optional[str] = None,
+             queries_dir: Optional[str] = None) -> dict:
+        """Run the ``.scm`` tag-query corpus over a file (ARCH-002).
+
+        Returns ``{file, symbols, references, queries, warnings, error}``.
+        """
+        from pathlib import Path
+
+        from src.query.scm import tags_for_source
+
+        try:
+            source = Path(filepath).read_bytes()
+        except OSError as e:
+            return {"file": filepath, "symbols": [], "references": [],
+                    "queries": [], "warnings": [], "error": str(e)}
+        return tags_for_source(source, filepath, library=library,
+                               queries_dir=Path(queries_dir) if queries_dir else None)
 
     def analyze_incremental(self, filepath: str, library: Optional[str] = None) -> Optional[FileAnalysis]:
         def _parse(fp: str) -> FileAnalysis:
@@ -120,26 +138,47 @@ class SystemKernel:
             return {"error": ctx.error or "No graph available"}
         return self._run_traversal(ctx.graph, symbol, traversal, target)
 
-    def workspace_analyses(self) -> list:
+    def workspace_analyses(self, refresh: bool = True) -> tuple:
+        """Freshness-checked analyses for all indexed files.
+
+        ``WorkspaceIndex.get`` verifies mtime+size+schema version, so files
+        edited since indexing are re-analyzed (and re-indexed) when
+        ``refresh`` is true; deleted files drop out of the result.
+        Returns ``(analyses, refreshed_count)``.
+        """
         analyses = []
+        refreshed = 0
         for fp in self.workspace.list_indexed_files():
-            stored = self.workspace.store.load(fp)
-            if stored:
+            stored = self.workspace.get(fp)
+            if stored is not None:
                 analyses.append(stored)
-        return analyses
+                continue
+            if not refresh:
+                continue
+            try:
+                ctx = self.analyze(fp)
+            except Exception:
+                continue
+            if ctx.analysis:
+                analyses.append(ctx.analysis)
+                refreshed += 1
+        return analyses, refreshed
 
     def workspace_traverse(self, symbol: str, traversal: str = "forward",
                            target: Optional[str] = None) -> dict:
         """Traverse the cross-file graph built from all indexed files."""
         from src.graph.builder import build_from_reports
-        analyses = self.workspace_analyses()
+        analyses, refreshed = self.workspace_analyses()
         if not analyses:
             return {"error": "No indexed files — run 'report' or analyze files first"}
         graph = build_from_reports(analyses)
-        return self._run_traversal(graph, symbol, traversal, target)
+        result = self._run_traversal(graph, symbol, traversal, target)
+        result["indexed_files"] = len(analyses)
+        result["refreshed_files"] = refreshed
+        return result
 
     @staticmethod
-    def _ignore_spec(root) -> "object | None":
+    def _ignore_spec(root) -> "Any | None":
         try:
             import pathspec
         except ImportError:
