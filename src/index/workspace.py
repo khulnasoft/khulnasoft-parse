@@ -7,8 +7,23 @@ from src.contracts.types import FileAnalysis
 from .cache import AnalysisCache
 from .store import AnalysisStore
 
-PARSEABLE_EXTENSIONS = {".py", ".js", ".ts", ".tsx", ".go", ".rb", ".java", ".rs",
-                        ".c", ".cpp", ".cs", ".kt", ".php", ".swift", ".vue"}
+PARSEABLE_EXTENSIONS = {
+    ".py",
+    ".js",
+    ".ts",
+    ".tsx",
+    ".go",
+    ".rb",
+    ".java",
+    ".rs",
+    ".c",
+    ".cpp",
+    ".cs",
+    ".kt",
+    ".php",
+    ".swift",
+    ".vue",
+}
 
 
 class WorkspaceIndex:

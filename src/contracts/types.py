@@ -38,8 +38,11 @@ class Symbol:
         if self.complexity:
             d["complexity"] = self.complexity.to_dict()
         if self.location:
-            d["location"] = {"file": self.location.file, "start_byte": self.location.start_byte,
-                             "end_byte": self.location.end_byte}
+            d["location"] = {
+                "file": self.location.file,
+                "start_byte": self.location.start_byte,
+                "end_byte": self.location.end_byte,
+            }
         if self.docstring:
             d["docstring"] = self.docstring
         return d
@@ -65,8 +68,11 @@ class DependencyEdge:
     def to_dict(self) -> dict:
         d: dict = {"source": self.source, "target": self.target, "relation": self.relation}
         if self.location:
-            d["location"] = {"file": self.location.file, "start_byte": self.location.start_byte,
-                             "end_byte": self.location.end_byte}
+            d["location"] = {
+                "file": self.location.file,
+                "start_byte": self.location.start_byte,
+                "end_byte": self.location.end_byte,
+            }
         return d
 
 
@@ -99,9 +105,13 @@ class QueryResult:
     graph_edges: list[dict] = field(default_factory=list)
 
     def to_dict(self) -> dict:
-        d = {"schema_version": SCHEMA_VERSION, "intent": self.intent,
-             "matches": self.matches, "symbols": self.symbols,
-             "count": self.count}
+        d = {
+            "schema_version": SCHEMA_VERSION,
+            "intent": self.intent,
+            "matches": self.matches,
+            "symbols": self.symbols,
+            "count": self.count,
+        }
         if self.error:
             d["error"] = self.error
         if self.graph_edges:

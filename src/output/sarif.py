@@ -14,6 +14,7 @@ TOOL_NAME = "parse"
 
 try:
     from importlib.metadata import version as _pkg_version
+
     TOOL_VERSION = _pkg_version("khulnasoft-parse")
 except Exception:
     TOOL_VERSION = "0.0.0"
@@ -46,17 +47,22 @@ def tags_to_sarif(tags_result: dict, uri: Optional[str] = None) -> dict:
     results: list[dict] = []
 
     def add_result(rule_id: str, level: str, message: str) -> None:
-        rules.setdefault(rule_id, {
-            "id": rule_id,
-            "name": rule_id.replace("#", "-").replace(".", "-"),
-            "shortDescription": {"text": rule_id},
-        })
-        results.append({
-            "ruleId": rule_id,
-            "level": level,
-            "message": {"text": message},
-            "locations": [{"physicalLocation": _artifact(target)}],
-        })
+        rules.setdefault(
+            rule_id,
+            {
+                "id": rule_id,
+                "name": rule_id.replace("#", "-").replace(".", "-"),
+                "shortDescription": {"text": rule_id},
+            },
+        )
+        results.append(
+            {
+                "ruleId": rule_id,
+                "level": level,
+                "message": {"text": message},
+                "locations": [{"physicalLocation": _artifact(target)}],
+            }
+        )
 
     error = tags_result.get("error")
     if error:
@@ -67,15 +73,17 @@ def tags_to_sarif(tags_result: dict, uri: Optional[str] = None) -> dict:
     return {
         "$schema": SARIF_SCHEMA,
         "version": SARIF_VERSION,
-        "runs": [{
-            "tool": {
-                "driver": {
-                    "name": TOOL_NAME,
-                    "version": TOOL_VERSION,
-                    "informationUri": "https://github.com/khulnasoft/khulnasoft-parse",
-                    "rules": sorted(rules.values(), key=lambda r: r["id"]),
-                }
-            },
-            "results": results,
-        }],
+        "runs": [
+            {
+                "tool": {
+                    "driver": {
+                        "name": TOOL_NAME,
+                        "version": TOOL_VERSION,
+                        "informationUri": "https://github.com/khulnasoft/khulnasoft-parse",
+                        "rules": sorted(rules.values(), key=lambda r: r["id"]),
+                    }
+                },
+                "results": results,
+            }
+        ],
     }

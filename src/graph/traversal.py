@@ -31,8 +31,9 @@ def forward_lookup(graph: CodeGraph, symbol: str) -> list[dict]:
     return results
 
 
-def find_paths(graph: CodeGraph, source: str, target: str, max_depth: int = 10,
-               max_paths: int = 100) -> list[list[str]]:
+def find_paths(
+    graph: CodeGraph, source: str, target: str, max_depth: int = 10, max_paths: int = 100
+) -> list[list[str]]:
     """Enumerate simple paths from source to target (no repeated nodes per path).
 
     Uses DFS with per-path cycle detection so alternative routes through shared

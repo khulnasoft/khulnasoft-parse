@@ -25,6 +25,7 @@ def py_file(tmp_path):
 
 # --- BUG-001 regression: cache freshness ---
 
+
 def test_analyze_reflects_file_edits(kernel, tmp_path):
     f = tmp_path / "a.py"
     f.write_text("def one():\n    pass\n")
@@ -41,8 +42,7 @@ def test_analyze_reflects_file_edits(kernel, tmp_path):
 
 def test_store_load_requires_matching_mtime():
     store = AnalysisStore(db_path=":memory:")
-    analysis = FileAnalysis(file="x.py", language="python",
-                            symbols=[Symbol(name="foo", kind="function")])
+    analysis = FileAnalysis(file="x.py", language="python", symbols=[Symbol(name="foo", kind="function")])
     store.store(analysis, mtime=100.0, size=10)
     assert store.load("x.py", mtime=100.0, size=10) is not None
     assert store.load("x.py", mtime=200.0, size=10) is None
@@ -55,6 +55,7 @@ def test_workspace_get_returns_none_for_missing_file(kernel):
 
 
 # --- BUG-003 regression: AST modes independent of analysis cache ---
+
 
 def test_parse_ast_output_not_empty_when_indexed(kernel, py_file):
     # populate the analysis cache first
@@ -71,26 +72,30 @@ def test_parse_source_twice_identical(kernel, py_file):
     a = kernel.parse_source(py_file)
     b = kernel.parse_source(py_file)
     from src.core.ast_normalizer import node_to_dict, normalize_full
-    assert node_to_dict(normalize_full(a.parse_result)) == \
-           node_to_dict(normalize_full(b.parse_result))
+
+    assert node_to_dict(normalize_full(a.parse_result)) == node_to_dict(normalize_full(b.parse_result))
 
 
 # --- diff unit tests (BUG-002) ---
 
+
 def _leaf(t, text):
     from src.core.parser import ASTNode
-    return ASTNode(type=t, start_byte=0, end_byte=0, start_point=(0, 0),
-                   end_point=(0, 0), is_named=True, text=text)
+
+    return ASTNode(type=t, start_byte=0, end_byte=0, start_point=(0, 0), end_point=(0, 0), is_named=True, text=text)
 
 
 def _node(t, children):
     from src.core.parser import ASTNode
-    return ASTNode(type=t, start_byte=0, end_byte=0, start_point=(0, 0),
-                   end_point=(0, 0), is_named=True, children=children)
+
+    return ASTNode(
+        type=t, start_byte=0, end_byte=0, start_point=(0, 0), end_point=(0, 0), is_named=True, children=children
+    )
 
 
 def test_ast_diff_identical():
     from src.cli.commands.diff import _diff
+
     tree = _node("module", [_leaf("identifier", "x"), _leaf("number", "1")])
     out = {"added": [], "removed": [], "modified": []}
     _diff(tree, tree, "root", out)
@@ -99,6 +104,7 @@ def test_ast_diff_identical():
 
 def test_ast_diff_detects_insert_and_modify():
     from src.cli.commands.diff import _diff
+
     a = _node("module", [_leaf("identifier", "x")])
     b = _node("module", [_leaf("identifier", "x"), _leaf("number", "2")])
     out = {"added": [], "removed": [], "modified": []}
@@ -112,6 +118,7 @@ def test_ast_diff_detects_insert_and_modify():
 
 
 # --- graph traversal ---
+
 
 def _graph():
     g = CodeGraph()
@@ -138,6 +145,7 @@ def test_find_paths():
 
 # --- language registry ---
 
+
 def test_language_for_path():
     assert language_for_path("x/test.py") == "python"
     assert language_for_path("x/test.tsx") == "tsx"
@@ -149,14 +157,17 @@ def test_language_for_path():
 
 # --- cross-file graph resolution (FEAT-001) ---
 
+
 def test_build_from_reports_resolves_cross_file_calls():
     from src.graph.builder import build_from_reports
-    a = FileAnalysis(file="a.py", language="python",
-                     symbols=[Symbol(name="helper", kind="function")])
-    b = FileAnalysis(file="b.py", language="python",
-                     symbols=[Symbol(name="main", kind="function")],
-                     dependencies=[DependencyEdge(source="main", target="helper",
-                                                  relation="calls")])
+
+    a = FileAnalysis(file="a.py", language="python", symbols=[Symbol(name="helper", kind="function")])
+    b = FileAnalysis(
+        file="b.py",
+        language="python",
+        symbols=[Symbol(name="main", kind="function")],
+        dependencies=[DependencyEdge(source="main", target="helper", relation="calls")],
+    )
     g = build_from_reports([a, b])
     call_edges = [e for e in g.edges if e.relation == "calls"]
     assert call_edges and call_edges[0].target == "a.py:helper"
@@ -165,14 +176,15 @@ def test_build_from_reports_resolves_cross_file_calls():
 
 def test_build_from_reports_ambiguous_name_edges_to_all():
     from src.graph.builder import build_from_reports
-    a = FileAnalysis(file="a.py", language="python",
-                     symbols=[Symbol(name="dup", kind="function")])
-    c = FileAnalysis(file="c.py", language="python",
-                     symbols=[Symbol(name="dup", kind="function")])
-    b = FileAnalysis(file="b.py", language="python",
-                     symbols=[Symbol(name="caller", kind="function")],
-                     dependencies=[DependencyEdge(source="caller", target="dup",
-                                                  relation="calls")])
+
+    a = FileAnalysis(file="a.py", language="python", symbols=[Symbol(name="dup", kind="function")])
+    c = FileAnalysis(file="c.py", language="python", symbols=[Symbol(name="dup", kind="function")])
+    b = FileAnalysis(
+        file="b.py",
+        language="python",
+        symbols=[Symbol(name="caller", kind="function")],
+        dependencies=[DependencyEdge(source="caller", target="dup", relation="calls")],
+    )
     g = build_from_reports([a, b, c])
     targets = {e.target for e in g.edges if e.relation == "calls"}
     assert targets == {"a.py:dup", "c.py:dup"}
@@ -180,19 +192,21 @@ def test_build_from_reports_ambiguous_name_edges_to_all():
 
 def test_build_from_reports_prefers_same_file_symbol():
     from src.graph.builder import build_from_reports
-    a = FileAnalysis(file="a.py", language="python",
-                     symbols=[Symbol(name="dup", kind="function")])
-    b = FileAnalysis(file="b.py", language="python",
-                     symbols=[Symbol(name="dup", kind="function"),
-                              Symbol(name="caller", kind="function")],
-                     dependencies=[DependencyEdge(source="caller", target="dup",
-                                                  relation="calls")])
+
+    a = FileAnalysis(file="a.py", language="python", symbols=[Symbol(name="dup", kind="function")])
+    b = FileAnalysis(
+        file="b.py",
+        language="python",
+        symbols=[Symbol(name="dup", kind="function"), Symbol(name="caller", kind="function")],
+        dependencies=[DependencyEdge(source="caller", target="dup", relation="calls")],
+    )
     g = build_from_reports([a, b])
     targets = {e.target for e in g.edges if e.relation == "calls"}
     assert targets == {"b.py:dup"}
 
 
 # --- report scanning (BUG-003) ---
+
 
 def test_iter_source_files_skips_hidden_and_gitignored(kernel, tmp_path):
     (tmp_path / "a.py").write_text("x = 1\n")
@@ -212,6 +226,7 @@ def test_iter_source_files_skips_hidden_and_gitignored(kernel, tmp_path):
 
 
 # --- G-03 regression: workspace traverse refreshes stale index entries ---
+
 
 def test_workspace_traverse_refreshes_stale_file(kernel, tmp_path):
     a = tmp_path / "a.py"

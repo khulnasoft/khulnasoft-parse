@@ -4,8 +4,9 @@ from src.graph.relations import CodeGraph
 from .engine import AIEngine
 
 
-def generate_explanation(analysis: FileAnalysis, mode: str = "explain",
-                         api_key: str | None = None, graph: CodeGraph | None = None) -> str:
+def generate_explanation(
+    analysis: FileAnalysis, mode: str = "explain", api_key: str | None = None, graph: CodeGraph | None = None
+) -> str:
     engine = AIEngine(api_key=api_key)
     return engine.analyze(analysis, mode=mode, graph=graph)
 

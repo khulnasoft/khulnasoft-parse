@@ -1,4 +1,5 @@
 """Tests for FEAT-004: versioned schemas, SARIF output, LSP server."""
+
 import io
 import json
 from pathlib import Path
@@ -22,8 +23,7 @@ class TestVersionedSchemas:
         assert d["schema_version"] == SCHEMA_VERSION
 
     def test_tags_result_has_schema_version(self):
-        r = tags_for_source(b"def f():\n    pass\n", "/tmp/x.py",
-                            queries_dir=QUERIES_DIR)
+        r = tags_for_source(b"def f():\n    pass\n", "/tmp/x.py", queries_dir=QUERIES_DIR)
         assert r["schema_version"] == SCHEMA_VERSION
 
     def test_schema_files_exist_and_match_version(self):
@@ -54,8 +54,7 @@ class TestSarif:
         assert r["locations"][0]["physicalLocation"]["artifactLocation"]["uri"] == "x.ts"
 
     def test_sarif_error_result(self):
-        doc = tags_to_sarif({"file": "x.py", "error": "language 'python' unavailable",
-                             "warnings": []})
+        doc = tags_to_sarif({"file": "x.py", "error": "language 'python' unavailable", "warnings": []})
         results = doc["runs"][0]["results"]
         assert len(results) == 1
         assert results[0]["level"] == "error"
@@ -107,8 +106,7 @@ class TestLSP:
 
     def test_initialize(self):
         srv, inp, out = self._server()
-        inp.write(self._frame({"jsonrpc": "2.0", "id": 1, "method": "initialize",
-                               "params": {"capabilities": {}}}))
+        inp.write(self._frame({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"capabilities": {}}}))
         inp.seek(0)
         srv.serve()
         msgs = self._drain(out)
@@ -123,11 +121,17 @@ class TestLSP:
         msgs_in = [
             {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"capabilities": {}}},
             {"jsonrpc": "2.0", "method": "initialized", "params": {}},
-            {"jsonrpc": "2.0", "method": "textDocument/didOpen",
-             "params": {"textDocument": {"uri": uri, "languageId": "python",
-                                          "version": 1, "text": src}}},
-            {"jsonrpc": "2.0", "id": 2, "method": "textDocument/documentSymbol",
-             "params": {"textDocument": {"uri": uri}}},
+            {
+                "jsonrpc": "2.0",
+                "method": "textDocument/didOpen",
+                "params": {"textDocument": {"uri": uri, "languageId": "python", "version": 1, "text": src}},
+            },
+            {
+                "jsonrpc": "2.0",
+                "id": 2,
+                "method": "textDocument/documentSymbol",
+                "params": {"textDocument": {"uri": uri}},
+            },
             {"jsonrpc": "2.0", "id": 3, "method": "shutdown"},
             {"jsonrpc": "2.0", "method": "exit"},
         ]

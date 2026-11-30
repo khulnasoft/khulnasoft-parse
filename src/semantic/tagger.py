@@ -12,8 +12,11 @@ _TAG_PATTERNS: list[tuple[set[str], set[str], str]] = [
     ({"validate", "validation", "sanitize", "check", "assert"}, set(), "validation"),
     ({"test", "spec", "benchmark"}, set(), "testing"),
     ({"log", "logger", "tracing", "monitor"}, set(), "observability"),
-    ({"serialize", "deserialize", "marshal", "unmarshal", "encode", "decode", "json", "yaml", "xml"},
-     set(), "serialization"),
+    (
+        {"serialize", "deserialize", "marshal", "unmarshal", "encode", "decode", "json", "yaml", "xml"},
+        set(),
+        "serialization",
+    ),
     ({"encrypt", "decrypt", "hash", "cipher", "crypto"}, set(), "cryptography"),
     ({"convert", "transform", "map", "reduce", "filter"}, set(), "transformation"),
     ({"event", "bus", "pub", "sub", "queue", "message"}, set(), "messaging"),
@@ -31,8 +34,15 @@ def tag_symbol(name: str, node_type: str, docstring: str | None = None) -> list[
     doc_lower = (docstring or "").lower()
     text = f"{name_lower} {doc_lower}"
 
-    if node_type in ("function", "function_declaration", "function_definition",
-                     "method", "method_declaration", "method_definition", "arrow_function"):
+    if node_type in (
+        "function",
+        "function_declaration",
+        "function_definition",
+        "method",
+        "method_declaration",
+        "method_definition",
+        "arrow_function",
+    ):
         tags.add("function")
     elif node_type in ("class", "class_declaration", "class_definition"):
         tags.add("class")

@@ -1,4 +1,5 @@
 """Tests for the .scm tag-query runner (src/query/scm.py)."""
+
 import json
 from pathlib import Path
 
@@ -91,8 +92,7 @@ class TestPythonTags:
         assert ("import", "os") in kinds
         # `from X import Y` tags the module; named imports are in captures
         # (matches the Go binary's golden output format).
-        from_imp = next(s for s in r["symbols"]
-                        if s["kind"] == "import" and s["name"] == "collections")
+        from_imp = next(s for s in r["symbols"] if s["kind"] == "import" and s["name"] == "collections")
         assert "OrderedDict" in json.dumps(from_imp.get("captures", {}))
         assert ("class", "Greeter") in kinds
         assert ("function", "helper") in kinds
@@ -102,8 +102,7 @@ class TestPythonTags:
         r = _tags(PY_SOURCE)
         init = [s for s in r["symbols"] if s["name"] == "__init__"]
         assert init and init[0]["kind"] == "constructor"
-        assert not any(s["name"] == "__init__" and s["kind"] == "function"
-                       for s in r["symbols"])
+        assert not any(s["name"] == "__init__" and s["kind"] == "function" for s in r["symbols"])
 
     def test_method_inside_class(self):
         r = _tags(PY_SOURCE)
@@ -132,15 +131,13 @@ class TestPythonTags:
 
     def test_no_duplicate_same_span(self):
         r = _tags(PY_SOURCE)
-        sigs = [(s["kind"], s["name"], s["start"]["row"], s["end"]["row"])
-                for s in r["symbols"]]
+        sigs = [(s["kind"], s["name"], s["start"]["row"], s["end"]["row"]) for s in r["symbols"]]
         assert len(sigs) == len(set(sigs))
 
 
 class TestEdgeCases:
     def test_missing_file_error(self, tmp_path):
-        r = tags_for_source(b"x", str(tmp_path / "nope.py"),
-                            queries_dir=QUERIES_DIR)
+        r = tags_for_source(b"x", str(tmp_path / "nope.py"), queries_dir=QUERIES_DIR)
         # tags_for_source takes bytes directly; file reading is kernel's job.
         # A nonexistent path only matters via suffix -> language resolution.
         assert r["error"] is None or r["symbols"] or r["error"]
@@ -165,22 +162,17 @@ class TestEdgeCases:
     def test_custom_query_dir(self, tmp_path):
         qdir = tmp_path / "queries"
         qdir.mkdir()
-        (qdir / "python_tags.scm").write_text(
-            '((function_definition name: (identifier) @name) @definition.function)\n')
+        (qdir / "python_tags.scm").write_text("((function_definition name: (identifier) @name) @definition.function)\n")
         r = tags_for_source(b"def foo():\n    pass\n", "x.py", queries_dir=qdir)
         assert r["error"] is None
-        assert any(s["name"] == "foo" and s["kind"] == "function"
-                   for s in r["symbols"])
+        assert any(s["name"] == "foo" and s["kind"] == "function" for s in r["symbols"])
 
     def test_json_serializable(self):
         r = _tags(PY_SOURCE)
         json.dumps(r)  # must not raise
 
     def test_lineage_for_nested_symbols(self):
-        src = (b"class Outer:\n"
-               b"    def method(self):\n"
-               b"        def inner():\n"
-               b"            pass\n")
+        src = b"class Outer:\n    def method(self):\n        def inner():\n            pass\n"
         r = _tags(src)
         by_name = {s["name"]: s for s in r["symbols"]}
         assert by_name["method"].get("lineage") == ["Outer"]
@@ -192,9 +184,11 @@ class TestEdgeCases:
 class TestOtherLanguages:
     def test_javascript_tags(self):
         pytest.importorskip("tree_sitter_javascript")
-        src = (b"function foo() {}\n"
-               b"class Bar {\n  constructor() {}\n  method() {}\n}\n"
-               b"const f = () => {};\nfoo();\nnew Bar();\n")
+        src = (
+            b"function foo() {}\n"
+            b"class Bar {\n  constructor() {}\n  method() {}\n}\n"
+            b"const f = () => {};\nfoo();\nnew Bar();\n"
+        )
         r = tags_for_source(src, "x.js", queries_dir=QUERIES_DIR)
         assert r["error"] is None
         kinds = {(s["kind"], s["name"]) for s in r["symbols"]}
@@ -218,6 +212,5 @@ class TestPredicateEval:
     def test_has_type_filter(self):
         # node.type check via a fake captures dict is covered indirectly;
         # here verify the predicate extractor keeps only filter predicates.
-        form = _parse_forms(
-            '((a) @x (#has-type? @x b c) (#set! k v) (#select-adjacent! @x @y))')[0]
+        form = _parse_forms("((a) @x (#has-type? @x b c) (#set! k v) (#select-adjacent! @x @y))")[0]
         assert _form_predicates(form) == [("has-type?", ["@x", "b", "c"])]

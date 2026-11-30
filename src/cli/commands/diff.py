@@ -14,8 +14,7 @@ def _key(node: ASTNode) -> str:
 
 
 def _desc(node: ASTNode, path: str) -> dict:
-    d = {"path": path, "type": node.type,
-         "start_byte": node.start_byte, "end_byte": node.end_byte}
+    d = {"path": path, "type": node.type, "start_byte": node.start_byte, "end_byte": node.end_byte}
     if node.text is not None:
         d["text"] = node.text
     return d
@@ -27,8 +26,7 @@ def _diff(a: ASTNode, b: ASTNode, path: str, out: dict) -> None:
         return
     if a.text is not None or b.text is not None:
         if (a.text or "") != (b.text or ""):
-            out["modified"].append({"path": path, "type": a.type,
-                                    "a": a.text, "b": b.text})
+            out["modified"].append({"path": path, "type": a.type, "a": a.text, "b": b.text})
         return
 
     a_keys = [_key(c) for c in a.children]
@@ -37,13 +35,11 @@ def _diff(a: ASTNode, b: ASTNode, path: str, out: dict) -> None:
     for tag, i1, i2, j1, j2 in matcher.get_opcodes():
         if tag == "equal":
             for k in range(i2 - i1):
-                _diff(a.children[i1 + k], b.children[j1 + k],
-                      f"{path}/{i1 + k}", out)
+                _diff(a.children[i1 + k], b.children[j1 + k], f"{path}/{i1 + k}", out)
         elif tag == "replace":
             paired = min(i2 - i1, j2 - j1)
             for k in range(paired):
-                _diff(a.children[i1 + k], b.children[j1 + k],
-                      f"{path}/{i1 + k}", out)
+                _diff(a.children[i1 + k], b.children[j1 + k], f"{path}/{i1 + k}", out)
             for k in range(paired, i2 - i1):
                 out["removed"].append(_desc(a.children[i1 + k], f"{path}/{i1 + k}"))
             for k in range(paired, j2 - j1):
@@ -74,6 +70,7 @@ def run(args: dict) -> None:
         root_b, lang_b = _parse(file_b)
     except RuntimeError as e:
         import sys
+
         print(f"Error: {e}", file=sys.stderr)
         sys.exit(1)
 
@@ -101,9 +98,11 @@ def run(args: dict) -> None:
         print(f"  Added:    {len(out['added'])} nodes")
         print(f"  Removed:  {len(out['removed'])} nodes")
         print(f"  Modified: {len(out['modified'])} nodes")
-        for label, items in (("Added", out["added"][:10]),
-                             ("Removed", out["removed"][:10]),
-                             ("Modified", out["modified"][:10])):
+        for label, items in (
+            ("Added", out["added"][:10]),
+            ("Removed", out["removed"][:10]),
+            ("Modified", out["modified"][:10]),
+        ):
             if items:
                 print(f"\n  {label}:")
                 for item in items:

@@ -17,16 +17,11 @@ class SystemKernel:
     def __init__(self, workspace: Optional[WorkspaceIndex] = None):
         self.workspace = workspace or WorkspaceIndex()
         self.pipeline = (
-            Pipeline()
-            .add_step(ParseStep())
-            .add_step(NormalizeStep())
-            .add_step(AnalyzeStep())
-            .add_step(GraphStep())
+            Pipeline().add_step(ParseStep()).add_step(NormalizeStep()).add_step(AnalyzeStep()).add_step(GraphStep())
         )
         self._incremental = IncrementalParser(self.workspace)
 
-    def analyze(self, filepath: str, library: Optional[str] = None,
-                index: bool = True) -> AnalysisContext:
+    def analyze(self, filepath: str, library: Optional[str] = None, index: bool = True) -> AnalysisContext:
         ctx = AnalysisContext(filepath=filepath, library=library)
 
         cached = self.workspace.get(filepath)
@@ -55,8 +50,7 @@ class SystemKernel:
         pipeline = Pipeline().add_step(ParseStep()).add_step(NormalizeStep())
         return pipeline.run(ctx)
 
-    def tags(self, filepath: str, library: Optional[str] = None,
-             queries_dir: Optional[str] = None) -> dict:
+    def tags(self, filepath: str, library: Optional[str] = None, queries_dir: Optional[str] = None) -> dict:
         """Run the ``.scm`` tag-query corpus over a file (ARCH-002).
 
         Returns ``{file, symbols, references, queries, warnings, error}``.
@@ -69,11 +63,19 @@ class SystemKernel:
             source = Path(filepath).read_bytes()
         except OSError as e:
             from src.contracts.version import SCHEMA_VERSION
-            return {"file": filepath, "schema_version": SCHEMA_VERSION,
-                    "symbols": [], "references": [],
-                    "queries": [], "warnings": [], "error": str(e)}
-        return tags_for_source(source, filepath, library=library,
-                               queries_dir=Path(queries_dir) if queries_dir else None)
+
+            return {
+                "file": filepath,
+                "schema_version": SCHEMA_VERSION,
+                "symbols": [],
+                "references": [],
+                "queries": [],
+                "warnings": [],
+                "error": str(e),
+            }
+        return tags_for_source(
+            source, filepath, library=library, queries_dir=Path(queries_dir) if queries_dir else None
+        )
 
     def analyze_incremental(self, filepath: str, library: Optional[str] = None) -> Optional[FileAnalysis]:
         def _parse(fp: str) -> FileAnalysis:
@@ -81,6 +83,7 @@ class SystemKernel:
             if ctx.analysis:
                 return ctx.analysis
             raise RuntimeError(ctx.error or "unknown error")
+
         return self._incremental.parse_if_changed(filepath, _parse)
 
     def query(self, filepath: str, intent: str, library: Optional[str] = None) -> QueryResult:
@@ -104,9 +107,14 @@ class SystemKernel:
         qe = QueryEngine(ctx.analysis, graph=ctx.graph)
         return qe.by_tag(tag)
 
-    def explain(self, filepath: str, mode: str = "explain",
-                api_key: Optional[str] = None, library: Optional[str] = None,
-                include_graph: bool = True) -> str:
+    def explain(
+        self,
+        filepath: str,
+        mode: str = "explain",
+        api_key: Optional[str] = None,
+        library: Optional[str] = None,
+        include_graph: bool = True,
+    ) -> str:
         ctx = self.analyze(filepath, library=library)
         if ctx.has_error() or not ctx.analysis:
             return f"Error: {ctx.error}"
@@ -121,20 +129,24 @@ class SystemKernel:
         return summarize(ctx.analysis)
 
     @staticmethod
-    def _run_traversal(graph, symbol: str, traversal: str,
-                       target: Optional[str]) -> dict:
+    def _run_traversal(graph, symbol: str, traversal: str, target: Optional[str]) -> dict:
         if traversal == "reverse":
             return {"symbol": symbol, "results": reverse_lookup(graph, symbol)}
         elif traversal == "impact":
             return impact_analysis(graph, symbol)
         elif traversal == "path" and target:
-            return {"symbol": symbol, "target": target,
-                    "paths": find_paths(graph, symbol, target)}
+            return {"symbol": symbol, "target": target, "paths": find_paths(graph, symbol, target)}
         else:
             return {"symbol": symbol, "results": forward_lookup(graph, symbol)}
 
-    def graph_traverse(self, filepath: str, symbol: str, traversal: str = "forward",
-                       target: Optional[str] = None, library: Optional[str] = None) -> dict:
+    def graph_traverse(
+        self,
+        filepath: str,
+        symbol: str,
+        traversal: str = "forward",
+        target: Optional[str] = None,
+        library: Optional[str] = None,
+    ) -> dict:
         ctx = self.analyze(filepath, library=library)
         if ctx.has_error() or not ctx.graph:
             return {"error": ctx.error or "No graph available"}
@@ -166,10 +178,10 @@ class SystemKernel:
                 refreshed += 1
         return analyses, refreshed
 
-    def workspace_traverse(self, symbol: str, traversal: str = "forward",
-                           target: Optional[str] = None) -> dict:
+    def workspace_traverse(self, symbol: str, traversal: str = "forward", target: Optional[str] = None) -> dict:
         """Traverse the cross-file graph built from all indexed files."""
         from src.graph.builder import build_from_reports
+
         analyses, refreshed = self.workspace_analyses()
         if not analyses:
             return {"error": "No indexed files — run 'report' or analyze files first"}
@@ -201,10 +213,35 @@ class SystemKernel:
     def iter_source_files(self, target_dir: str):
         """Yield parseable files under *target_dir*, skipping hidden dirs and gitignored paths."""
         from pathlib import Path
+
         root = Path(target_dir)
-        extensions = {".py", ".js", ".jsx", ".ts", ".tsx", ".go", ".rb", ".java", ".rs",
-                      ".c", ".h", ".cpp", ".cxx", ".cc", ".hpp", ".cs", ".kt", ".php",
-                      ".swift", ".vue", ".dart", ".sh", ".bash", ".html", ".proto"}
+        extensions = {
+            ".py",
+            ".js",
+            ".jsx",
+            ".ts",
+            ".tsx",
+            ".go",
+            ".rb",
+            ".java",
+            ".rs",
+            ".c",
+            ".h",
+            ".cpp",
+            ".cxx",
+            ".cc",
+            ".hpp",
+            ".cs",
+            ".kt",
+            ".php",
+            ".swift",
+            ".vue",
+            ".dart",
+            ".sh",
+            ".bash",
+            ".html",
+            ".proto",
+        }
         spec = self._ignore_spec(root) if root.is_dir() else None
         for f in sorted(root.rglob("*")):
             if not f.is_file():
@@ -250,7 +287,6 @@ class SystemKernel:
         g = build_from_reports(analyses)
         result["graph"] = {
             "nodes": [{"id": n.id, "label": n.label, "kind": n.kind} for n in g.nodes],
-            "edges": [{"source": e.source, "target": e.target, "relation": e.relation}
-                      for e in g.edges],
+            "edges": [{"source": e.source, "target": e.target, "relation": e.relation} for e in g.edges],
         }
         return result

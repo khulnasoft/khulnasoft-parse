@@ -24,10 +24,24 @@ SERVER_INFO = {"name": "parse", "version": "0.2.0"}
 
 # LSP SymbolKind values for the kinds emitted by the .scm corpus.
 _SYMBOL_KIND = {
-    "file": 1, "module": 2, "namespace": 3, "package": 4, "class": 5,
-    "method": 6, "property": 7, "field": 8, "constructor": 9, "enum": 10,
-    "interface": 11, "function": 12, "variable": 13, "constant": 14,
-    "struct": 23, "event": 24, "operator": 25, "type": 23,
+    "file": 1,
+    "module": 2,
+    "namespace": 3,
+    "package": 4,
+    "class": 5,
+    "method": 6,
+    "property": 7,
+    "field": 8,
+    "constructor": 9,
+    "enum": 10,
+    "interface": 11,
+    "function": 12,
+    "variable": 13,
+    "constant": 14,
+    "struct": 23,
+    "event": 24,
+    "operator": 25,
+    "type": 23,
 }
 
 # Tag kinds that are references/usages rather than outline entries.
@@ -51,8 +65,7 @@ def _read_message(stream) -> Optional[dict]:
             break
         if b":" in line:
             k, _, v = line.partition(b":")
-            headers[k.decode("ascii", "replace").strip().lower()] = \
-                v.decode("ascii", "replace").strip()
+            headers[k.decode("ascii", "replace").strip().lower()] = v.decode("ascii", "replace").strip()
     length = int(headers.get("content-length", "0"))
     if length <= 0:
         return None
@@ -74,8 +87,7 @@ def _respond(msg: dict, result: Any, stream) -> None:
 
 
 def _respond_error(msg: dict, code: int, message: str, stream) -> None:
-    _send_message({"jsonrpc": "2.0", "id": msg.get("id"),
-                   "error": {"code": code, "message": message}}, stream)
+    _send_message({"jsonrpc": "2.0", "id": msg.get("id"), "error": {"code": code, "message": message}}, stream)
 
 
 def _uri_to_path(uri: str) -> str:
@@ -87,12 +99,14 @@ def _uri_to_path(uri: str) -> str:
 
 def _path_to_uri(path: str) -> str:
     from urllib.parse import quote
+
     return "file://" + quote(str(Path(path).resolve()))
 
 
 # ---------------------------------------------------------------------------
 # Analysis helpers (work on in-memory text, not the filesystem)
 # ---------------------------------------------------------------------------
+
 
 def _utf16_col(line_bytes: bytes, col_bytes: int) -> int:
     """Convert a tree-sitter byte column to an LSP UTF-16 code-unit column."""
@@ -130,22 +144,32 @@ def _syntax_diagnostics(source: bytes, filepath: str, language: Optional[str]) -
 
     def visit(node) -> None:
         if node.type == "ERROR":
-            diags.append({
-                "range": _range(lines, {"row": node.start_point.row, "col": node.start_point.column},
-                               {"row": node.end_point.row, "col": node.end_point.column}),
-                "severity": 1,
-                "source": "parse",
-                "message": "Syntax error",
-            })
+            diags.append(
+                {
+                    "range": _range(
+                        lines,
+                        {"row": node.start_point.row, "col": node.start_point.column},
+                        {"row": node.end_point.row, "col": node.end_point.column},
+                    ),
+                    "severity": 1,
+                    "source": "parse",
+                    "message": "Syntax error",
+                }
+            )
             return  # children are subsumed by the error region
         if node.is_missing:
-            diags.append({
-                "range": _range(lines, {"row": node.start_point.row, "col": node.start_point.column},
-                               {"row": node.end_point.row, "col": node.end_point.column}),
-                "severity": 1,
-                "source": "parse",
-                "message": f"Missing '{node.type}'",
-            })
+            diags.append(
+                {
+                    "range": _range(
+                        lines,
+                        {"row": node.start_point.row, "col": node.start_point.column},
+                        {"row": node.end_point.row, "col": node.end_point.column},
+                    ),
+                    "severity": 1,
+                    "source": "parse",
+                    "message": f"Missing '{node.type}'",
+                }
+            )
         for child in node.children:
             visit(child)
 
@@ -155,11 +179,13 @@ def _syntax_diagnostics(source: bytes, filepath: str, language: Optional[str]) -
 
 def _language_for(filepath: str) -> str:
     from src.core.languages import language_for_path
+
     return language_for_path(filepath)
 
 
 def _tags_for_text(text: str, filepath: str) -> dict:
     from src.query.scm import tags_for_source
+
     return tags_for_source(text.encode("utf-8"), filepath)
 
 
@@ -167,20 +193,19 @@ def _tags_for_text(text: str, filepath: str) -> dict:
 # documentSymbol
 # ---------------------------------------------------------------------------
 
+
 def _symbol_kind(kind: str) -> int:
     return _SYMBOL_KIND.get(kind, 13)  # Variable fallback
 
 
 def _build_document_symbols(symbols: list[dict], lines: list[bytes]) -> list[dict]:
     """Nest tagged symbols by span containment into DocumentSymbol trees."""
-    items = [s for s in symbols
-             if s.get("kind") not in _NON_OUTLINE_KINDS and s.get("name")]
+    items = [s for s in symbols if s.get("kind") not in _NON_OUTLINE_KINDS and s.get("name")]
     if len(items) > 2000:
         items = items[:2000]
 
     def span(s):
-        return ((s["start"]["row"], s["start"]["col"]),
-                (s["end"]["row"], s["end"]["col"]))
+        return ((s["start"]["row"], s["start"]["col"]), (s["end"]["row"], s["end"]["col"]))
 
     # parent = smallest strictly-enclosing symbol
     parents: dict[int, Optional[int]] = {}
@@ -227,6 +252,7 @@ def _build_document_symbols(symbols: list[dict], lines: list[bytes]) -> list[dic
 # ---------------------------------------------------------------------------
 # Server loop
 # ---------------------------------------------------------------------------
+
 
 class LSPServer:
     def __init__(self, stdin=None, stdout=None):
@@ -312,8 +338,10 @@ class LSPServer:
     def _note_textDocument_didClose(self, params: dict) -> None:
         uri = (params.get("textDocument") or {}).get("uri", "")
         self.documents.pop(uri, None)
-        _send_message({"jsonrpc": "2.0", "method": "textDocument/publishDiagnostics",
-                       "params": {"uri": uri, "diagnostics": []}}, self.stdout)
+        _send_message(
+            {"jsonrpc": "2.0", "method": "textDocument/publishDiagnostics", "params": {"uri": uri, "diagnostics": []}},
+            self.stdout,
+        )
 
     def _note_textDocument_didSave(self, params: dict) -> None:
         uri = (params.get("textDocument") or {}).get("uri", "")
@@ -328,10 +356,15 @@ class LSPServer:
         if text is None:
             return
         filepath = _uri_to_path(uri)
-        diags = _syntax_diagnostics(text.encode("utf-8"), filepath,
-                                    _language_for(filepath))
-        _send_message({"jsonrpc": "2.0", "method": "textDocument/publishDiagnostics",
-                       "params": {"uri": uri, "diagnostics": diags}}, self.stdout)
+        diags = _syntax_diagnostics(text.encode("utf-8"), filepath, _language_for(filepath))
+        _send_message(
+            {
+                "jsonrpc": "2.0",
+                "method": "textDocument/publishDiagnostics",
+                "params": {"uri": uri, "diagnostics": diags},
+            },
+            self.stdout,
+        )
 
     # -- main loop ---------------------------------------------------------
 

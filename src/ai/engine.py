@@ -14,8 +14,7 @@ class AIEngine:
         self.api_key = api_key
         self.model = model
 
-    def analyze(self, analysis: FileAnalysis, mode: str = "explain",
-                graph: Optional[CodeGraph] = None) -> str:
+    def analyze(self, analysis: FileAnalysis, mode: str = "explain", graph: Optional[CodeGraph] = None) -> str:
         system = MODE_PROMPTS.get(mode, MODE_PROMPTS["explain"])
         payload = self._build_payload(analysis, graph)
         data = json.dumps(payload, indent=2)
@@ -52,10 +51,11 @@ class AIEngine:
                     "node_kinds": list(set(n.kind for n in graph.nodes)),
                     "relation_types": list(set(e.relation for e in graph.edges)),
                 },
-                "nodes": [{"id": n.id, "kind": n.kind, "label": n.label}
-                          for n in graph.nodes[: self._MAX_ITEMS]],
-                "edges": [{"source": e.source, "target": e.target, "relation": e.relation}
-                          for e in graph.edges[: self._MAX_ITEMS]],
+                "nodes": [{"id": n.id, "kind": n.kind, "label": n.label} for n in graph.nodes[: self._MAX_ITEMS]],
+                "edges": [
+                    {"source": e.source, "target": e.target, "relation": e.relation}
+                    for e in graph.edges[: self._MAX_ITEMS]
+                ],
             }
 
             if analysis.symbols:
@@ -76,12 +76,12 @@ class AIEngine:
         lines.append(f"System: {system[:60]}...")
         lines.append(f"Analysis: {sym_count} symbols, {dep_count} dependencies")
         if g_summary:
-            lines.append(f"Graph: {g_summary.get('total_nodes', 0)} nodes, "
-                         f"{g_summary.get('total_edges', 0)} edges")
+            lines.append(f"Graph: {g_summary.get('total_nodes', 0)} nodes, {g_summary.get('total_edges', 0)} edges")
             if "impact" in graph_info:
                 imp = graph_info["impact"]
-                lines.append(f"Impact: {imp.get('impact_count', 0)} dependents, "
-                             f"{imp.get('dependency_count', 0)} dependencies")
+                lines.append(
+                    f"Impact: {imp.get('impact_count', 0)} dependents, {imp.get('dependency_count', 0)} dependencies"
+                )
         lines.append("Set AI_API_KEY env var or pass --api-key to enable live LLM calls.")
         return "\n".join(lines)
 
@@ -93,6 +93,7 @@ class AIEngine:
     def _call_openai(self, system: str, data: str) -> str:
         try:
             from openai import OpenAI
+
             client = OpenAI(api_key=self.api_key)
             resp = client.chat.completions.create(
                 model=self.model,

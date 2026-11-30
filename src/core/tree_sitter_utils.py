@@ -9,7 +9,7 @@ def ts_node_to_astnode(ts_node, source_bytes: bytes) -> ASTNode:
             children.append(ts_node_to_astnode(c, source_bytes))
     text = None
     if ts_node.child_count == 0:
-        text = source_bytes[ts_node.start_byte:ts_node.end_byte].decode("utf-8", "replace")
+        text = source_bytes[ts_node.start_byte : ts_node.end_byte].decode("utf-8", "replace")
     return ASTNode(
         type=ts_node.type,
         start_byte=ts_node.start_byte,

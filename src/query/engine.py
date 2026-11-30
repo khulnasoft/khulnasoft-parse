@@ -40,14 +40,16 @@ class QueryEngine:
 
             if score > 0:
                 matched_symbols.add(sym.name)
-                matches.append({
-                    "symbol": sym.name,
-                    "kind": sym.kind,
-                    "tags": sym.tags,
-                    "score": score,
-                    "reasons": reasons,
-                    "intent": intent,
-                })
+                matches.append(
+                    {
+                        "symbol": sym.name,
+                        "kind": sym.kind,
+                        "tags": sym.tags,
+                        "score": score,
+                        "reasons": reasons,
+                        "intent": intent,
+                    }
+                )
 
         # Stage 2: Graph traversal for matched symbols
         graph_edges = []
@@ -59,8 +61,7 @@ class QueryEngine:
                         sig = (e.source, e.target, e.relation)
                         if sig not in seen_edges:
                             seen_edges.add(sig)
-                            graph_edges.append({"source": e.source, "target": e.target,
-                                                "relation": e.relation})
+                            graph_edges.append({"source": e.source, "target": e.target, "relation": e.relation})
 
         return QueryResult(
             intent=intent,
@@ -74,22 +75,26 @@ class QueryEngine:
         matches: list[dict] = []
         for sym in self.analysis.symbols:
             if name.lower() in sym.name.lower():
-                matches.append({
-                    "symbol": sym.name,
-                    "kind": sym.kind,
-                    "tags": sym.tags,
-                    "location": sym.location.to_dict() if sym.location else None,
-                })
-        return QueryResult(intent=f"symbol:{name}", matches=matches,
-                           symbols=[m["symbol"] for m in matches], count=len(matches))
+                matches.append(
+                    {
+                        "symbol": sym.name,
+                        "kind": sym.kind,
+                        "tags": sym.tags,
+                        "location": sym.location.to_dict() if sym.location else None,
+                    }
+                )
+        return QueryResult(
+            intent=f"symbol:{name}", matches=matches, symbols=[m["symbol"] for m in matches], count=len(matches)
+        )
 
     def by_tag(self, tag: str) -> QueryResult:
         matches: list[dict] = []
         for sym in self.analysis.symbols:
             if tag in sym.tags:
                 matches.append({"symbol": sym.name, "kind": sym.kind, "tags": sym.tags})
-        return QueryResult(intent=f"tag:{tag}", matches=matches,
-                           symbols=[m["symbol"] for m in matches], count=len(matches))
+        return QueryResult(
+            intent=f"tag:{tag}", matches=matches, symbols=[m["symbol"] for m in matches], count=len(matches)
+        )
 
     def graph_query(self, symbol: str, direction: str = "forward") -> list[dict]:
         if not self.graph:

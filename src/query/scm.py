@@ -19,6 +19,7 @@ and are handled here:
   grouping hints; treated as pass-through (``#set!`` values are still
   surfaced via ``Query.pattern_settings``).
 """
+
 import os
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -41,11 +42,16 @@ _SUFFIX_QUERY_PREFIX = {
     "tsx": "tsx",
     "proto": "protobuf",
     "cs": "csharp",
-    "pl": "perl", "pm": "perl",
-    "kt": "kotlin", "kts": "kotlin",
-    "md": "markdown", "markdown": "markdown",
-    "sh": "bash", "bash": "bash",
-    "html": "html", "htm": "html",
+    "pl": "perl",
+    "pm": "perl",
+    "kt": "kotlin",
+    "kts": "kotlin",
+    "md": "markdown",
+    "markdown": "markdown",
+    "sh": "bash",
+    "bash": "bash",
+    "html": "html",
+    "htm": "html",
     "vue": "vue",
     "dart": "dart",
     "php": "php",
@@ -53,10 +59,20 @@ _SUFFIX_QUERY_PREFIX = {
     "go": "go",
     "java": "java",
     "py": "python",
-    "c": "c", "h": "c",
-    "cpp": "cpp", "cxx": "cpp", "cc": "cpp", "hpp": "cpp", "hh": "cpp", "c++": "cpp",
-    "js": "javascript", "mjs": "javascript", "cjs": "javascript",
-    "ts": "typescript", "mts": "typescript", "cts": "typescript",
+    "c": "c",
+    "h": "c",
+    "cpp": "cpp",
+    "cxx": "cpp",
+    "cc": "cpp",
+    "hpp": "cpp",
+    "hh": "cpp",
+    "c++": "cpp",
+    "js": "javascript",
+    "mjs": "javascript",
+    "cjs": "javascript",
+    "ts": "typescript",
+    "mts": "typescript",
+    "cts": "typescript",
 }
 
 # Query-prefix inheritance: typescript/tsx grammars reuse the javascript
@@ -76,21 +92,26 @@ class ScmTag:
     """One definition or reference extracted from a .scm query match."""
 
     name: str = ""
-    kind: str = ""               # e.g. "function", "class", "import"
-    capture: str = ""            # full capture name, e.g. "definition.function"
+    kind: str = ""  # e.g. "function", "class", "import"
+    capture: str = ""  # full capture name, e.g. "definition.function"
     file: str = ""
     doc: Optional[str] = None
     parent: Optional[str] = None
     node_type: str = ""
     settings: dict = field(default_factory=dict)
-    start: tuple = (0, 0)        # (row, col) of the definition node
+    start: tuple = (0, 0)  # (row, col) of the definition node
     end: tuple = (0, 0)
     captures: dict = field(default_factory=dict)  # capture name -> text
 
     def to_dict(self) -> dict:
-        d = {"name": self.name, "kind": self.kind, "capture": self.capture,
-             "file": self.file, "start": {"row": self.start[0], "col": self.start[1]},
-             "end": {"row": self.end[0], "col": self.end[1]}}
+        d = {
+            "name": self.name,
+            "kind": self.kind,
+            "capture": self.capture,
+            "file": self.file,
+            "start": {"row": self.start[0], "col": self.start[1]},
+            "end": {"row": self.end[0], "col": self.end[1]},
+        }
         if self.doc:
             d["doc"] = self.doc
         if self.parent:
@@ -108,6 +129,7 @@ class ScmTag:
 # .scm parsing helpers (predicate extraction only; matching is done by
 # tree_sitter.Query)
 # ---------------------------------------------------------------------------
+
 
 def _tokenize_scheme(text: str):
     """Yield (kind, value) tokens: 'LPAREN', 'RPAREN', 'ATOM', 'STRING'."""
@@ -138,7 +160,7 @@ def _tokenize_scheme(text: str):
             i += 1
         else:
             j = i
-            while j < n and text[j] not in " \t\r\n();\"":
+            while j < n and text[j] not in ' \t\r\n();"':
                 j += 1
             yield ("ATOM", text[i:j])
             i = j
@@ -171,8 +193,7 @@ def _parse_forms(text: str):
                 # A pattern may be written as ``(node ...) @capture`` with the
                 # capture as a top-level sibling; wrap it so _unparse keeps it.
                 trailing = []
-                while pos < len(tokens) and tokens[pos][0] == "ATOM" \
-                        and tokens[pos][1].startswith("@"):
+                while pos < len(tokens) and tokens[pos][0] == "ATOM" and tokens[pos][1].startswith("@"):
                     trailing.append(tokens[pos])
                     pos += 1
                 if trailing:
@@ -220,6 +241,7 @@ def _form_predicates(form) -> list:
 # ---------------------------------------------------------------------------
 # Query directory / file resolution
 # ---------------------------------------------------------------------------
+
 
 def find_queries_dir(start: Optional[Path] = None) -> Optional[Path]:
     """Locate the ``.scm`` query corpus.
@@ -275,6 +297,7 @@ def query_files_for(queries_dir: Path, prefix: str) -> list:
 # Predicate evaluation
 # ---------------------------------------------------------------------------
 
+
 def _capture_nodes(captures: dict, cap_name: str) -> list:
     if not cap_name.startswith("@"):
         return []
@@ -320,9 +343,10 @@ def _eval_filter_predicates(preds: list, captures: dict) -> bool:
 # Tag extraction
 # ---------------------------------------------------------------------------
 
+
 def _node_text(node, source: bytes) -> str:
     try:
-        return source[node.start_byte:node.end_byte].decode("utf-8", "replace")
+        return source[node.start_byte : node.end_byte].decode("utf-8", "replace")
     except Exception:
         return ""
 
@@ -343,8 +367,16 @@ def _end_point(node) -> tuple:
     return (node.end_point.row, node.end_point.column)
 
 
-_NAME_CAPTURES = ("name", "function_name", "class_name", "exception_name",
-                  "import_name", "type_name", "field_name", "variable_name")
+_NAME_CAPTURES = (
+    "name",
+    "function_name",
+    "class_name",
+    "exception_name",
+    "import_name",
+    "type_name",
+    "field_name",
+    "variable_name",
+)
 _DOC_CAPTURES = ("doc", "docstring", "comment")
 _PARENT_CAPTURES = ("parent", "module")
 
@@ -376,8 +408,7 @@ def _name_for_kind(kind: str, captures: dict, source: bytes) -> str:
     return ""
 
 
-def _build_tags(pattern_index: int, captures: dict, query_obj, filepath: str,
-                source: bytes) -> list:
+def _build_tags(pattern_index: int, captures: dict, query_obj, filepath: str, source: bytes) -> list:
     """Convert one accepted query match into zero or more ScmTag entries."""
     settings = {}
     try:
@@ -401,16 +432,26 @@ def _build_tags(pattern_index: int, captures: dict, query_obj, filepath: str,
 
     tags = []
     for cap_name, node in def_nodes:
-        kind = cap_name[len("definition."):]
+        kind = cap_name[len("definition.") :]
         nm = _name_for_kind(kind, captures, source)
         if not nm:
             # Fall back to the captured node's own identifier child text.
             nm = _node_text(node, source).split("\n", 1)[0].strip()[:120]
-        tags.append(ScmTag(
-            name=nm, kind=kind, capture=cap_name, file=filepath,
-            doc=doc_text, parent=parent_text, node_type=node.type,
-            settings=settings,
-            start=_point(node), end=_end_point(node), captures=cap_texts))
+        tags.append(
+            ScmTag(
+                name=nm,
+                kind=kind,
+                capture=cap_name,
+                file=filepath,
+                doc=doc_text,
+                parent=parent_text,
+                node_type=node.type,
+                settings=settings,
+                start=_point(node),
+                end=_end_point(node),
+                captures=cap_texts,
+            )
+        )
     return tags
 
 
@@ -420,27 +461,31 @@ def _build_references(captures: dict, filepath: str, source: bytes) -> list:
     for cap_name, nodes in captures.items():
         if not cap_name.startswith("reference."):
             continue
-        kind = cap_name[len("reference."):]
+        kind = cap_name[len("reference.") :]
         for node in nodes:
-            nm = _first_text(captures, "name", "exception_name", "function_name",
-                             source=source)
+            nm = _first_text(captures, "name", "exception_name", "function_name", source=source)
             if not nm:
                 nm = _node_text(node, source).strip()[:120]
-            refs.append(ScmTag(
-                name=nm, kind=kind, capture=cap_name, file=filepath,
-                parent=parent_text,
-                start=_point(node), end=_end_point(node)))
+            refs.append(
+                ScmTag(
+                    name=nm,
+                    kind=kind,
+                    capture=cap_name,
+                    file=filepath,
+                    parent=parent_text,
+                    start=_point(node),
+                    end=_end_point(node),
+                )
+            )
     return refs
 
 
 # Kinds that cannot act as enclosing scopes for lineage.
-_NON_SCOPE_KINDS = {"import", "decorator", "property", "variable", "constant",
-                    "field", "exception_handler"}
+_NON_SCOPE_KINDS = {"import", "decorator", "property", "variable", "constant", "field", "exception_handler"}
 
 
 def _span(s: dict) -> tuple:
-    return ((s["start"]["row"], s["start"]["col"]),
-            (s["end"]["row"], s["end"]["col"]))
+    return ((s["start"]["row"], s["start"]["col"]), (s["end"]["row"], s["end"]["col"]))
 
 
 def _strictly_contains(a: dict, b: dict) -> bool:
@@ -460,10 +505,11 @@ def _add_lineage(symbols: list) -> None:
     for s in symbols:
         if s["kind"] in _NON_SCOPE_KINDS or not s.get("name"):
             continue
-        containers = [o for o in symbols
-                      if o is not s and o.get("name")
-                      and o["kind"] not in _NON_SCOPE_KINDS
-                      and _strictly_contains(o, s)]
+        containers = [
+            o
+            for o in symbols
+            if o is not s and o.get("name") and o["kind"] not in _NON_SCOPE_KINDS and _strictly_contains(o, s)
+        ]
         if not containers:
             continue
         containers.sort(key=lambda o: (_span(o)[0], tuple(-c for c in _span(o)[1])))
@@ -479,25 +525,25 @@ def _dedup_contained(items: list) -> list:
     same symbol; keep the outermost span. Entries with the same node type are
     never containment-deduped, so genuinely nested same-name symbols survive.
     """
+
     def key(t):
         return (t.get("kind"), t.get("name"), t.get("file"))
 
     def contains(a, b):
-        return (a["start"]["row"], a["start"]["col"]) <= (b["start"]["row"], b["start"]["col"]) \
-            and (a["end"]["row"], a["end"]["col"]) >= (b["end"]["row"], b["end"]["col"])
+        return (a["start"]["row"], a["start"]["col"]) <= (b["start"]["row"], b["start"]["col"]) and (
+            a["end"]["row"],
+            a["end"]["col"],
+        ) >= (b["end"]["row"], b["end"]["col"])
 
     out = []
     for t in items:
         k = key(t)
         dominated = False
         for other in items:
-            if other is t or key(other) != k \
-                    or other.get("node_type") == t.get("node_type"):
+            if other is t or key(other) != k or other.get("node_type") == t.get("node_type"):
                 continue
-            o_span = ((other["start"]["row"], other["start"]["col"]),
-                      (other["end"]["row"], other["end"]["col"]))
-            t_span = ((t["start"]["row"], t["start"]["col"]),
-                      (t["end"]["row"], t["end"]["col"]))
+            o_span = ((other["start"]["row"], other["start"]["col"]), (other["end"]["row"], other["end"]["col"]))
+            t_span = ((t["start"]["row"], t["start"]["col"]), (t["end"]["row"], t["end"]["col"]))
             if o_span != t_span and contains(other, t):
                 dominated = True
                 break
@@ -507,8 +553,15 @@ def _dedup_contained(items: list) -> list:
     seen = set()
     uniq = []
     for t in out:
-        sig = (t.get("kind"), t.get("name"), t.get("file"),
-               t["start"]["row"], t["start"]["col"], t["end"]["row"], t["end"]["col"])
+        sig = (
+            t.get("kind"),
+            t.get("name"),
+            t.get("file"),
+            t["start"]["row"],
+            t["start"]["col"],
+            t["end"]["row"],
+            t["end"]["col"],
+        )
         if sig not in seen:
             seen.add(sig)
             uniq.append(t)
@@ -518,6 +571,7 @@ def _dedup_contained(items: list) -> list:
 # ---------------------------------------------------------------------------
 # Public API
 # ---------------------------------------------------------------------------
+
 
 def _compiled_queries(lang_name: str, files: list, language):
     """Compile every top-level pattern of every query file individually.
@@ -561,17 +615,25 @@ def _compiled_queries(lang_name: str, files: list, language):
     return out, warnings
 
 
-def tags_for_source(source: bytes, filepath: str, library: Optional[str] = None,
-                    queries_dir: Optional[Path] = None) -> dict:
+def tags_for_source(
+    source: bytes, filepath: str, library: Optional[str] = None, queries_dir: Optional[Path] = None
+) -> dict:
     """Run the .scm tag-query corpus for *filepath* over *source*.
 
     Returns a dict with ``symbols`` (definitions), ``references``,
     ``queries`` (files used), ``warnings`` and ``error``.
     """
     from src.contracts.version import SCHEMA_VERSION
-    result: dict = {"file": filepath, "schema_version": SCHEMA_VERSION,
-                    "symbols": [], "references": [],
-                    "queries": [], "warnings": [], "error": None}
+
+    result: dict = {
+        "file": filepath,
+        "schema_version": SCHEMA_VERSION,
+        "symbols": [],
+        "references": [],
+        "queries": [],
+        "warnings": [],
+        "error": None,
+    }
     if Query is None:
         result["error"] = "tree-sitter is not installed"
         return result
@@ -624,10 +686,9 @@ def tags_for_source(source: bytes, filepath: str, library: Optional[str] = None,
             if preds and not _eval_filter_predicates(preds, captures):
                 continue
             result["symbols"].extend(
-                t.to_dict() for t in _build_tags(pattern_index, captures,
-                                                 query_obj, filepath, source))
-            result["references"].extend(
-                t.to_dict() for t in _build_references(captures, filepath, source))
+                t.to_dict() for t in _build_tags(pattern_index, captures, query_obj, filepath, source)
+            )
+            result["references"].extend(t.to_dict() for t in _build_references(captures, filepath, source))
 
     result["symbols"] = _dedup_contained(result["symbols"])
     result["references"] = _dedup_contained(result["references"])

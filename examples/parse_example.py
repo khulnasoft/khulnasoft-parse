@@ -4,6 +4,7 @@
 Language resolution and parser construction live in ``src.core.languages``;
 this module re-exports them for standalone/example usage.
 """
+
 import argparse
 import json
 from pathlib import Path
@@ -28,7 +29,7 @@ def node_to_json(node, source_bytes):
         "is_named": node.is_named,
     }
     if node.child_count == 0:
-        text = source_bytes[node.start_byte:node.end_byte].decode("utf-8", "replace")
+        text = source_bytes[node.start_byte : node.end_byte].decode("utf-8", "replace")
         d["text"] = text
     if node.child_count > 0:
         d["children"] = [node_to_json(node.child(i), source_bytes) for i in range(node.child_count)]
@@ -40,9 +41,9 @@ def node_to_sexp(node, source_bytes, indent=0):
     if node.is_named:
         label = node.type
     else:
-        label = f"'{source_bytes[node.start_byte:node.end_byte].decode('utf-8', 'replace')}'"
+        label = f"'{source_bytes[node.start_byte : node.end_byte].decode('utf-8', 'replace')}'"
     if node.child_count == 0:
-        text = source_bytes[node.start_byte:node.end_byte].decode("utf-8", "replace")
+        text = source_bytes[node.start_byte : node.end_byte].decode("utf-8", "replace")
         return f"{pad}({label} {json.dumps(text)})"
     parts = [f"{pad}({label}"]
     for i in range(node.child_count):

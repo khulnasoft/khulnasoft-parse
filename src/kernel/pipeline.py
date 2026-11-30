@@ -5,8 +5,7 @@ from .context import AnalysisContext
 
 class PipelineStep(ABC):
     @abstractmethod
-    def execute(self, ctx: AnalysisContext) -> AnalysisContext:
-        ...
+    def execute(self, ctx: AnalysisContext) -> AnalysisContext: ...
 
 
 class Pipeline:
@@ -44,8 +43,11 @@ class ParseStep(PipelineStep):
             tree = parser_inst.parse(src)
 
             ctx.parse_result = ParseResult(
-                source_path=ctx.filepath, language=lang,
-                root=ts_node_to_astnode(tree.root_node, src), source_text=ctx.source_text)
+                source_path=ctx.filepath,
+                language=lang,
+                root=ts_node_to_astnode(tree.root_node, src),
+                source_text=ctx.source_text,
+            )
         except Exception as e:
             ctx.error = f"Parse failed: {e}"
         return ctx
@@ -54,6 +56,7 @@ class ParseStep(PipelineStep):
 class NormalizeStep(PipelineStep):
     def execute(self, ctx: AnalysisContext) -> AnalysisContext:
         from src.core.ast_normalizer import normalize
+
         if ctx.parse_result:
             ctx.normalized_nodes = normalize(ctx.parse_result)
         return ctx
@@ -62,6 +65,7 @@ class NormalizeStep(PipelineStep):
 class AnalyzeStep(PipelineStep):
     def execute(self, ctx: AnalysisContext) -> AnalysisContext:
         from src.semantic.analyzer import analyze
+
         if ctx.parse_result and ctx.normalized_nodes:
             ctx.analysis = analyze(ctx.parse_result, ctx.normalized_nodes)
         return ctx
@@ -70,6 +74,7 @@ class AnalyzeStep(PipelineStep):
 class GraphStep(PipelineStep):
     def execute(self, ctx: AnalysisContext) -> AnalysisContext:
         from src.graph.builder import build
+
         if ctx.analysis:
             ctx.graph = build(ctx.analysis)
         return ctx

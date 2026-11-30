@@ -33,9 +33,17 @@ def _classify_visibility(node_type: str, name: str | None) -> str:
 
 def _estimate_cyclomatic(node: NormalizedNode) -> int:
     score = 1
-    branching = {"if_statement", "else_clause", "for_statement", "while_statement",
-                 "case", "switch_statement", "catch_clause", "conditional_expression",
-                 "try_statement"}
+    branching = {
+        "if_statement",
+        "else_clause",
+        "for_statement",
+        "while_statement",
+        "case",
+        "switch_statement",
+        "catch_clause",
+        "conditional_expression",
+        "try_statement",
+    }
     stack = [node]
     while stack:
         n = stack.pop()
@@ -47,8 +55,7 @@ def _estimate_cyclomatic(node: NormalizedNode) -> int:
 
 def _estimate_cognitive(node: NormalizedNode) -> int:
     score = 0
-    nesting_bonus = {"if_statement": 1, "for_statement": 1, "while_statement": 1,
-                     "try_statement": 1, "catch_clause": 1}
+    nesting_bonus = {"if_statement": 1, "for_statement": 1, "while_statement": 1, "try_statement": 1, "catch_clause": 1}
     stack = [(node, 0)]
     while stack:
         n, depth = stack.pop()
@@ -72,10 +79,14 @@ def _collect_deps(node: NormalizedNode, enclosing: str) -> list[DependencyEdge]:
                     callee = c.name or c.type
                     break
             if callee:
-                deps.append(DependencyEdge(
-                    source=caller, target=callee, relation="calls",
-                    location=SourceLocation(start_byte=n.start_byte, end_byte=n.end_byte),
-                ))
+                deps.append(
+                    DependencyEdge(
+                        source=caller,
+                        target=callee,
+                        relation="calls",
+                        location=SourceLocation(start_byte=n.start_byte, end_byte=n.end_byte),
+                    )
+                )
         call_stack.extend((c, caller) for c in n.children)
     return deps
 

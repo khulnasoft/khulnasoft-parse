@@ -32,6 +32,7 @@ def test_python_parse_script():
         return
     sys.path.insert(0, str(REPO_ROOT / "examples"))
     import parse_example
+
     for py_file in TEST_FILES.glob("*.py"):
         tree = parse_example.get_language("python", LANGUAGE_SO)
         parser = parse_example._make_parser(tree)
@@ -46,12 +47,14 @@ def test_native_parse_binary():
     if skip_if_no_parse():
         return
     import subprocess
+
     for f in sorted(TEST_FILES.iterdir()):
         if not f.is_file():
             continue
         result = subprocess.run(
             [str(REPO_ROOT / "parse"), "-file", str(f)],
-            capture_output=True, timeout=30,
+            capture_output=True,
+            timeout=30,
         )
         assert result.returncode == 0, f"parse failed on {f.name}: {result.stderr.decode()}"
         out = result.stdout.decode()
@@ -61,6 +64,7 @@ def test_native_parse_binary():
 
 def main():
     import argparse
+
     parser = argparse.ArgumentParser(description="Run khulnasoft-parse tests")
     parser.add_argument("--mode", choices=["python", "native", "all"], default="all")
     args = parser.parse_args()
