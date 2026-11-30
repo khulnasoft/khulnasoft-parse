@@ -36,17 +36,17 @@ The project now captures:
 
 ### Step 1: Download Latest Parser
 ```bash
-./download_parse.sh v0.0.17
-# Or latest: ./download_parse.sh latest
+./scripts/download_parse.sh v0.0.17
+# Or latest: ./scripts/download_parse.sh latest
 ```
 
 ### Step 2: Verify Installation
 ```bash
 # Test your setup
-./test.sh
+./scripts/test.sh
 
 # Validate queries
-./validate_queries.sh
+./scripts/validate_queries.sh
 ```
 
 ### Step 3: Try New Features
@@ -178,7 +178,7 @@ Add to your CI pipeline to enforce code quality:
 # GitHub Actions example
 - name: Check Exception Handling
   run: |
-    ./validate_queries.sh
+    ./scripts/validate_queries.sh
     ./parse -file src/main.java -use_tags_query -tags_query_dir queries \
       | grep -c "exception_handler" || exit 1
 ```
@@ -251,8 +251,8 @@ echo "Complexity Score: $((METHODS + VARIABLES/2 + EXCEPTIONS))"
 
 ### Query Not Matching
 1. Check syntax tree: `./parse -file test.py -named_only`
-2. Validate query: `./validate_queries.sh python`
-3. Review pattern: `QUERY_PATTERNS.md`
+2. Validate query: `./scripts/validate_queries.sh python`
+3. Review pattern: `docs/QUERY_PATTERNS.md`
 
 ### Parser Crashes
 1. Verify binary: `./parse -help`
@@ -265,7 +265,7 @@ echo "Complexity Score: $((METHODS + VARIABLES/2 + EXCEPTIONS))"
 3. Pipe to `less` to see full output
 
 ### Performance Issues
-1. Use pattern filtering: `./test.sh python` (not all tests)
+1. Use pattern filtering: `./scripts/test.sh python` (not all tests)
 2. Filter output: pipe to `grep` for specific captures
 3. Process smaller files first
 
@@ -276,8 +276,8 @@ echo "Complexity Score: $((METHODS + VARIABLES/2 + EXCEPTIONS))"
 ### Query Development
 1. Start with tree structure: `./parse -file test -named_only`
 2. Develop incrementally: test one pattern at a time
-3. Use test files: update `test_files/test.{lang}`
-4. Validate syntax: `./validate_queries.sh {lang}`
+3. Use test files: update `tests/test_files/test.{lang}`
+4. Validate syntax: `./scripts/validate_queries.sh {lang}`
 5. Document patterns: add comments in `.scm` files
 
 ### Pipeline Development
@@ -299,13 +299,13 @@ echo "Complexity Score: $((METHODS + VARIABLES/2 + EXCEPTIONS))"
 ## Migration Checklist
 
 - [ ] Read CONTRIBUTING.md
-- [ ] Run `./test.sh` to verify setup
-- [ ] Run `./validate_queries.sh` to check all queries
+- [ ] Run `./scripts/test.sh` to verify setup
+- [ ] Run `./scripts/validate_queries.sh` to check all queries
 - [ ] Try example: `./parse -file examples/example.js -use_tags_query -tags_query_dir queries`
 - [ ] Explore new captures: grep for `definition.variable`, `definition.enum`, etc.
 - [ ] Read QUERY_PATTERNS.md for available patterns
 - [ ] Create first custom query in `queries/my_lang_custom.scm`
-- [ ] Test custom query: `./validate_queries.sh my_lang`
+- [ ] Test custom query: `./scripts/validate_queries.sh my_lang`
 - [ ] Integrate into your tool/pipeline
 - [ ] Document your usage patterns
 
@@ -313,9 +313,9 @@ echo "Complexity Score: $((METHODS + VARIABLES/2 + EXCEPTIONS))"
 
 ## Support & Resources
 
-- **Documentation**: See [CONTRIBUTING.md](CONTRIBUTING.md)
-- **Patterns Reference**: See [QUERY_PATTERNS.md](QUERY_PATTERNS.md)
-- **Quick Help**: See [QUICK_REFERENCE.md](QUICK_REFERENCE.md)
+- **Documentation**: See [CONTRIBUTING.md](../CONTRIBUTING.md)
+- **Patterns Reference**: See [QUERY_PATTERNS.md](docs/QUERY_PATTERNS.md)
+- **Quick Help**: See [QUICK_REFERENCE.md](docs/QUICK_REFERENCE.md)
 - **Code Review**: See [CODE_REVIEW.md](CODE_REVIEW.md)
 - **Tree-sitter Docs**: https://tree-sitter.github.io/tree-sitter/
 

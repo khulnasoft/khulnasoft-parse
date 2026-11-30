@@ -72,16 +72,16 @@ Create or update the appropriate `.scm` file in `queries/`
 ### Step 3: Test the Query
 ```bash
 # Run against your specific file
-./parse -file test_files/test.{ext} -use_tags_query -tags_query_dir queries
+./parse -file tests/test_files/test.{ext} -use_tags_query -tags_query_dir queries
 
 # Run all tests
-./test.sh
+./scripts/test.sh
 ```
 
 ### Step 4: Update Test Files
-If adding new patterns, update `test_files/test.{ext}` and regenerate:
+If adding new patterns, update `tests/test_files/test.{ext}` and regenerate:
 ```bash
-./goldens.sh  # Regenerate golden files
+./scripts/goldens.sh  # Regenerate golden files
 ```
 
 ## Common Query Patterns
@@ -152,7 +152,7 @@ If adding new patterns, update `test_files/test.{ext}` and regenerate:
 ## Testing Your Changes
 
 ### 1. Create Test Case
-Add test to `test_files/test.{ext}`:
+Add test to `tests/test_files/test.{ext}`:
 ```python
 # Example for Python
 def my_function(param1, param2):
@@ -162,7 +162,7 @@ def my_function(param1, param2):
 
 ### 2. Run Parser
 ```bash
-./parse -file test_files/test.py -use_tags_query -tags_query_dir queries
+./parse -file tests/test_files/test.py -use_tags_query -tags_query_dir queries
 ```
 
 ### 3. Verify Output
@@ -178,8 +178,8 @@ Parameters: (param1, param2)
 ### 4. Update Golden File
 After validation, regenerate:
 ```bash
-./parse -file test_files/test.py -use_tags_query -tags_query_dir queries > goldens/test.py.golden
-./test.sh  # Verify
+./parse -file tests/test_files/test.py -use_tags_query -tags_query_dir queries > goldens/test.py.golden
+./scripts/test.sh  # Verify
 ```
 
 ## Quality Checklist
@@ -189,7 +189,7 @@ After validation, regenerate:
 - [ ] Parameters/return types captured for functions
 - [ ] Test case added to appropriate test file
 - [ ] Golden file updated
-- [ ] All tests pass (`./test.sh`)
+- [ ] All tests pass (`./scripts/test.sh`)
 - [ ] Query handles edge cases (empty bodies, decorators, etc.)
 - [ ] No false positives or negatives
 - [ ] Consistent with similar queries in other languages
@@ -198,9 +198,9 @@ After validation, regenerate:
 
 1. Create a feature branch
 2. Add/modify queries in `queries/`
-3. Update test files in `test_files/`
-4. Regenerate golden files (`./goldens.sh`)
-5. Run full test suite (`./test.sh`)
+3. Update test files in `tests/test_files/`
+4. Regenerate golden files (`./scripts/goldens.sh`)
+5. Run full test suite (`./scripts/test.sh`)
 6. Document changes in commit message
 7. Submit pull request with:
    - Description of changes

@@ -397,4 +397,4 @@ Properties set during query execution.
 
 ## Adding New Queries
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for detailed contribution guidelines.
+See [CONTRIBUTING.md](../CONTRIBUTING.md) for detailed contribution guidelines.

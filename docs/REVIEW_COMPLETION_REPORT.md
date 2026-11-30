@@ -282,22 +282,22 @@ Scripts:
 ### Unit Tests
 ```bash
 # Test all languages
-./test.sh
+./scripts/test.sh
 
 # Test specific language
-./test.sh python
-./test.sh java
-./test.sh typescript
+./scripts/test.sh python
+./scripts/test.sh java
+./scripts/test.sh typescript
 ```
 
 ### Query Validation
 ```bash
 # Validate all queries
-./validate_queries.sh
+./scripts/validate_queries.sh
 
 # Validate specific language
-./validate_queries.sh go
-./validate_queries.sh cpp
+./scripts/validate_queries.sh go
+./scripts/validate_queries.sh cpp
 ```
 
 ### Integration Tests
@@ -306,7 +306,7 @@ Scripts:
 ./parse -file examples/example.js -use_tags_query -tags_query_dir queries
 
 # Test with JSON output
-./parse -file test_files/test.py -use_tags_query -tags_query_dir queries -json | jq '.'
+./parse -file tests/test_files/test.py -use_tags_query -tags_query_dir queries -json | jq '.'
 ```
 
 ---
@@ -446,7 +446,7 @@ The project is now better positioned for:
 ## Contact & Support
 
 For questions about enhancements:
-1. Review [CONTRIBUTING.md](CONTRIBUTING.md) for contribution guidelines
+1. Review [CONTRIBUTING.md](../CONTRIBUTING.md) for contribution guidelines
 2. Check [QUERY_PATTERNS.md](QUERY_PATTERNS.md) for pattern reference
 3. Consult [ADOPTION_GUIDE.md](ADOPTION_GUIDE.md) for integration help
 4. Reference [CODE_REVIEW.md](CODE_REVIEW.md) for architecture

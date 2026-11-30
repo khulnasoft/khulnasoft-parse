@@ -6,7 +6,7 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 LANGUAGE_SO = os.environ.get("LANGUAGE_SO")
-TEST_FILES = REPO_ROOT / "test_files"
+TEST_FILES = REPO_ROOT / "tests" / "test_files"
 
 
 def has_parse_binary() -> bool:
@@ -15,7 +15,7 @@ def has_parse_binary() -> bool:
 
 def skip_if_no_parse():
     if not has_parse_binary():
-        print("SKIP: no parse binary found (run ./download_parse.sh)")
+        print("SKIP: no parse binary found (run ./scripts/download_parse.sh)")
         return True
     return False
 

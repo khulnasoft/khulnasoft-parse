@@ -316,12 +316,12 @@ Professional assessment including:
 
 ### Validating All Queries
 ```bash
-./validate_queries.sh
+./scripts/validate_queries.sh
 ```
 
 ### Testing Specific Language
 ```bash
-./test.sh python
+./scripts/test.sh python
 ```
 
 ---
@@ -376,13 +376,13 @@ All enhancements are **backward compatible**:
 ### 1. Use Enhanced Scripts
 ```bash
 # Download improved parser
-./download_parse.sh v0.0.17
+./scripts/download_parse.sh v0.0.17
 
 # Run tests with filtering
-./test.sh python
+./scripts/test.sh python
 
 # Validate queries
-./validate_queries.sh
+./scripts/validate_queries.sh
 ```
 
 ### 2. Use New Queries
@@ -392,7 +392,7 @@ All enhancements are **backward compatible**:
 ```
 
 ### 3. Read Documentation
-- Start with [CONTRIBUTING.md](CONTRIBUTING.md) for contribution process
+- Start with [CONTRIBUTING.md](../CONTRIBUTING.md) for contribution process
 - Reference [QUERY_PATTERNS.md](QUERY_PATTERNS.md) for pattern details
 - Review [CODE_REVIEW.md](CODE_REVIEW.md) for architecture overview
 

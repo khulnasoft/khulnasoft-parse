@@ -33,7 +33,7 @@ khulnasoft-parse/
 │   └── *_injections.scm               # Language injections
 │
 ├── Test Files & Golden References
-├── test_files/
+├── tests/test_files/
 │   ├── test.c, test.cpp, test.cs, ...
 │   └── test.{lang}
 └── goldens/
@@ -72,35 +72,35 @@ khulnasoft-parse/
 ### Test Queries
 ```bash
 # Test all languages
-./test.sh
+./scripts/test.sh
 
 # Test specific language
-./test.sh python
+./scripts/test.sh python
 
 # Test with pattern
-./test.sh "java|python"
+./scripts/test.sh "java|python"
 ```
 
 ### Validate Queries
 ```bash
 # Check all queries
-./validate_queries.sh
+./scripts/validate_queries.sh
 
 # Check specific language
-./validate_queries.sh python
+./scripts/validate_queries.sh python
 
 # Check Go queries
-./validate_queries.sh go
+./scripts/validate_queries.sh go
 ```
 
 ### Add New Query
 ```bash
 # 1. Edit queries/{language}_newfeature.scm
-# 2. Add example code to test_files/test.{lang}
+# 2. Add example code to tests/test_files/test.{lang}
 # 3. Run tests
-./test.sh {language}
+./scripts/test.sh {language}
 # 4. Regenerate golden (if test passes)
-./goldens.sh
+./scripts/goldens.sh
 ```
 
 ---
@@ -246,18 +246,18 @@ khulnasoft-parse/
 ### Test Query on File
 ```bash
 # Run single query
-./parse -file test_files/test.py -use_tags_query \
+./parse -file tests/test_files/test.py -use_tags_query \
   -tags_query_dir queries -json
 
 # Filter output
-./parse -file test_files/test.py -use_tags_query \
+./parse -file tests/test_files/test.py -use_tags_query \
   -tags_query_dir queries | grep "my_function"
 ```
 
 ### Compare Against Golden
 ```bash
 # Generate test output
-./parse -file test_files/test.py -use_tags_query \
+./parse -file tests/test_files/test.py -use_tags_query \
   -tags_query_dir queries > /tmp/test.out
 
 # Compare
@@ -267,10 +267,10 @@ diff goldens/test.py.golden /tmp/test.out
 ### Validate Query Syntax
 ```bash
 # Check if queries work
-./validate_queries.sh python
+./scripts/validate_queries.sh python
 
 # See errors
-./validate_queries.sh python 2>&1 | head -20
+./scripts/validate_queries.sh python 2>&1 | head -20
 ```
 
 ---
@@ -287,11 +287,11 @@ diff goldens/test.py.golden /tmp/test.out
 
 ## Contributing
 
-1. **Read** [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines
+1. **Read** [CONTRIBUTING.md](../CONTRIBUTING.md) for guidelines
 2. **Check** [QUERY_PATTERNS.md](QUERY_PATTERNS.md) for patterns
 3. **Create** new `.scm` files in `queries/`
-4. **Test** with `./validate_queries.sh` 
-5. **Run** `./test.sh` to verify
+4. **Test** with `./scripts/validate_queries.sh` 
+5. **Run** `./scripts/test.sh` to verify
 6. **Update** golden files if needed
 7. **Submit** pull request with documentation
 
@@ -302,7 +302,7 @@ diff goldens/test.py.golden /tmp/test.out
 - [Tree-sitter Documentation](https://tree-sitter.github.io/tree-sitter/)
 - [Query Syntax Guide](https://tree-sitter.github.io/tree-sitter/query-syntax)
 - [Language Grammars](https://github.com/tree-sitter)
-- [CONTRIBUTING.md](CONTRIBUTING.md) - Local contribution guide
+- [CONTRIBUTING.md](../CONTRIBUTING.md) - Local contribution guide
 - [QUERY_PATTERNS.md](QUERY_PATTERNS.md) - Pattern reference
 
 ---

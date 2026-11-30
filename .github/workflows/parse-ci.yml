@@ -21,9 +21,9 @@ jobs:
         run: |
           pip install -e ".[python,javascript,typescript,go,dev]"
       - name: Download parse binary
-        run: ./download_parse.sh
+        run: ./scripts/download_parse.sh
       - name: Run golden query tests (Go binary)
-        run: ./test.sh
+        run: ./scripts/test.sh
       - name: Run Python test harness (skips parse if LANGUAGE_SO unset)
         run: python tests/parse_test.py --mode all
       - name: Unit tests

@@ -66,36 +66,36 @@
 pip install -e ".[python,javascript]"   # add more language extras as needed
 
 # 2. Parse a file — see AST
-python -m src.cli.main parse test_files/test.py -o ast
+python -m src.cli.main parse tests/test_files/test.py -o ast
 
 # 3. Semantic analysis (symbols, tags, complexity)
-python -m src.cli.main parse test_files/test.py -o semantic
+python -m src.cli.main parse tests/test_files/test.py -o semantic
 
 # 3b. .scm tag queries (same corpus as the Go binary)
-python -m src.cli.main parse test_files/test.py -o tags
+python -m src.cli.main parse tests/test_files/test.py -o tags
 
 # 4. AI-powered code review (dry run without AI_API_KEY)
-python -m src.cli.main ai test_files/test.py --mode review
+python -m src.cli.main ai tests/test_files/test.py --mode review
 
 # 5. Per-file dependency graph
-python -m src.cli.main inspect test_files/test.py --mode graph
+python -m src.cli.main inspect tests/test_files/test.py --mode graph
 
 # 6. Index a repo, then run cross-file impact analysis
-python -m src.cli.main report test_files
+python -m src.cli.main report tests/test_files
 python -m src.cli.main inspect --mode traverse --workspace -t impact -s <symbol>
 
 # 7. Intent- and tag-based queries
-python -m src.cli.main inspect test_files/test.py --mode query --query "intent:database"
+python -m src.cli.main inspect tests/test_files/test.py --mode query --query "intent:database"
 python -m src.cli.main inspect --mode search --query "tag:authentication"
 
 # 8. Watch a directory for changes
-python -m src.cli.main watch test_files
+python -m src.cli.main watch tests/test_files
 
 # 9. AST diff between two files
 python -m src.cli.main diff old.py new.py
 
 # 10. (Optional) native Go binary for .scm tag queries
-./download_parse.sh && ./parse -file test_files/test.py -use_tags_query -tags_query_dir queries
+./scripts/download_parse.sh && ./parse -file tests/test_files/test.py -use_tags_query -tags_query_dir queries
 ```
 
 ---
@@ -145,7 +145,7 @@ Most captures include `@doc`. `@definition.*` also captures `@khulnasoft.paramet
 | `@definition.import` | ✓ | ✓ | ✓ | ✗ | ✗ | ✗ | N/A | ✓ | ✗ | ✓ | ✓ | ✗ | N/A | ✓ |
 | `@reference.call` | ✓ | ✓ | ✓ | ✓ | ✗ | ✗ | ✗ | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ |
 
-<sup>Full table with all 16 captures → see [QUERY_PATTERNS.md](./QUERY_PATTERNS.md)</sup>
+<sup>Full table with all 16 captures → see [QUERY_PATTERNS.md](./docs/QUERY_PATTERNS.md)</sup>
 
 ### Query predicates
 
@@ -183,7 +183,7 @@ for the extension map.
 ```bash
 pip install -e ".[dev]"
 pytest tests/test_kernel.py -q   # unit tests for the Python engine
-./test.sh                        # golden tests for the Go binary (needs ./download_parse.sh)
+./scripts/test.sh                        # golden tests for the Go binary (needs ./scripts/download_parse.sh)
 python tests/parse_test.py --mode all
 ```
 
@@ -191,10 +191,10 @@ python tests/parse_test.py --mode all
 
 ## 🤝 Contributing
 
-1. Add test patterns in `test_files/`
-2. Inspect the AST with `./parse -file test_files/<file>`
+1. Add test patterns in `tests/test_files/`
+2. Inspect the AST with `./parse -file tests/test_files/<file>`
 3. Write or update queries in `queries/`
-4. Run `./goldens.sh` to validate
+4. Run `./scripts/goldens.sh` to validate
 5. Open a PR!
 
 ---

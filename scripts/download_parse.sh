@@ -3,10 +3,10 @@ set -euo pipefail
 
 # Script: Download KhulnaSoft Parse Binary
 # Description: Downloads the latest pre-compiled parse binary for your platform
-# Usage: ./download_parse.sh [version]
+# Usage: ./scripts/download_parse.sh [version]
 
 SCRIPT_DIR="$(dirname "${BASH_SOURCE[0]}")"
-cd "$SCRIPT_DIR"
+cd "$SCRIPT_DIR/.."
 
 if ! command -v curl &> /dev/null; then
     echo "ERROR: curl is required but not installed"

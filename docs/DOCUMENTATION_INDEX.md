@@ -5,12 +5,12 @@ Welcome to the enhanced khulnasoft-parse documentation! This index helps you nav
 ## Start Here
 
 ### New to the Project?
-1. Start with [README.md](README.md) - Project overview
+1. Start with [README.md](../README.md) - Project overview
 2. Read [QUICK_REFERENCE.md](QUICK_REFERENCE.md) - Quick start guide
 3. Try [ADOPTION_GUIDE.md](ADOPTION_GUIDE.md) - Integration examples
 
 ### Want to Contribute?
-1. Read [CONTRIBUTING.md](CONTRIBUTING.md) - Contribution guidelines
+1. Read [CONTRIBUTING.md](../CONTRIBUTING.md) - Contribution guidelines
 2. Reference [QUERY_PATTERNS.md](QUERY_PATTERNS.md) - Pattern documentation
 3. Check [CODE_REVIEW.md](CODE_REVIEW.md) - Architecture overview
 
@@ -25,7 +25,7 @@ Welcome to the enhanced khulnasoft-parse documentation! This index helps you nav
 
 ### Core Documentation
 
-#### [README.md](README.md)
+#### [README.md](../README.md)
 Project overview, getting started, support status matrix.
 - **Audience**: Everyone
 - **Length**: ~200 lines
@@ -45,7 +45,7 @@ How to integrate khulnasoft-parse into your tools and workflows.
 - **Length**: ~400 lines
 - **Contains**: Use cases, integration examples, scripts, best practices
 
-#### [CONTRIBUTING.md](CONTRIBUTING.md)
+#### [CONTRIBUTING.md](../CONTRIBUTING.md)
 Complete guide for contributing queries and improvements.
 - **Audience**: Contributors
 - **Length**: ~400 lines
@@ -88,12 +88,12 @@ Final completion report with full details of review and enhancements.
 → Then [ADOPTION_GUIDE.md](ADOPTION_GUIDE.md) for integration
 
 ### I want to understand the codebase
-→ Read [README.md](README.md)  
+→ Read [README.md](../README.md)  
 → Study [CODE_REVIEW.md](CODE_REVIEW.md)  
 → Reference [QUERY_PATTERNS.md](QUERY_PATTERNS.md)
 
 ### I want to add new queries
-→ Follow [CONTRIBUTING.md](CONTRIBUTING.md)  
+→ Follow [CONTRIBUTING.md](../CONTRIBUTING.md)  
 → Reference [QUERY_PATTERNS.md](QUERY_PATTERNS.md)  
 → Use examples from [ADOPTION_GUIDE.md](ADOPTION_GUIDE.md)
 
@@ -150,7 +150,7 @@ Final completion report with full details of review and enhancements.
 - **Docs**: [QUERY_PATTERNS.md](QUERY_PATTERNS.md#cc-patterns)
 
 ### Other Languages
-See [README.md](README.md#support-status) for coverage matrix of remaining languages.
+See [README.md](../README.md#support-status) for coverage matrix of remaining languages.
 
 ---
 
@@ -170,7 +170,7 @@ For language-specific patterns:
 
 ### Common Patterns
 For repeated query patterns:
-→ [CONTRIBUTING.md - Common Query Patterns](CONTRIBUTING.md#common-query-patterns)
+→ [CONTRIBUTING.md - Common Query Patterns](../CONTRIBUTING.md#common-query-patterns)
 
 ---
 
@@ -178,32 +178,32 @@ For repeated query patterns:
 
 ### Scripts in this Repository
 
-#### [./test.sh](test.sh) (ENHANCED)
+#### [./scripts/test.sh](../scripts/test.sh) (ENHANCED)
 Run regression tests against golden files.
 ```bash
-./test.sh              # Test all
-./test.sh python       # Test Python only
-./test.sh "java|go"    # Test with pattern
+./scripts/test.sh              # Test all
+./scripts/test.sh python       # Test Python only
+./scripts/test.sh "java|go"    # Test with pattern
 ```
 
-#### [./download_parse.sh](download_parse.sh) (ENHANCED)
+#### [./scripts/download_parse.sh](../scripts/download_parse.sh) (ENHANCED)
 Download the parse binary for your platform.
 ```bash
-./download_parse.sh               # Latest version
-./download_parse.sh v0.0.17       # Specific version
+./scripts/download_parse.sh               # Latest version
+./scripts/download_parse.sh v0.0.17       # Specific version
 ```
 
-#### [./validate_queries.sh](validate_queries.sh) (NEW)
+#### [./scripts/validate_queries.sh](../scripts/validate_queries.sh) (NEW)
 Validate query files for correctness.
 ```bash
-./validate_queries.sh            # Validate all
-./validate_queries.sh python     # Python only
+./scripts/validate_queries.sh            # Validate all
+./scripts/validate_queries.sh python     # Python only
 ```
 
-#### [./goldens.sh](goldens.sh)
+#### [./scripts/goldens.sh](../scripts/goldens.sh)
 Regenerate golden test files.
 ```bash
-./goldens.sh
+./scripts/goldens.sh
 ```
 
 For script documentation:
@@ -229,7 +229,7 @@ Located in `queries/`:
 - `{language}_injections.scm` - Injections
 
 ### Test Files
-Located in `test_files/`:
+Located in `tests/test_files/`:
 - `test.{language}` - Sample code for testing
 
 ### Golden References
@@ -245,7 +245,7 @@ Located in `goldens/`:
 → [QUICK_REFERENCE.md - Debugging Tips](QUICK_REFERENCE.md#debugging-tips)
 
 ### Common Issues
-→ [CONTRIBUTING.md - Common Issues](CONTRIBUTING.md#common-issues)
+→ [CONTRIBUTING.md - Common Issues](../CONTRIBUTING.md#common-issues)
 
 ### Performance Tips
 → [QUICK_REFERENCE.md - Performance Tips](QUICK_REFERENCE.md#performance-tips)  
@@ -310,7 +310,7 @@ All documentation files are in the root directory and start with:
 ## Navigation Tips
 
 1. **First Time?** → Start with [QUICK_REFERENCE.md](QUICK_REFERENCE.md)
-2. **Need to Contribute?** → Read [CONTRIBUTING.md](CONTRIBUTING.md)
+2. **Need to Contribute?** → Read [CONTRIBUTING.md](../CONTRIBUTING.md)
 3. **Want Full Details?** → Study [QUERY_PATTERNS.md](QUERY_PATTERNS.md)
 4. **Building a Tool?** → See [ADOPTION_GUIDE.md](ADOPTION_GUIDE.md)
 5. **Check Project Status?** → Review [REVIEW_COMPLETION_REPORT.md](REVIEW_COMPLETION_REPORT.md)

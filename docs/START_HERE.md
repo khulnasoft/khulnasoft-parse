@@ -34,12 +34,12 @@ This project has been comprehensively reviewed and significantly enhanced with n
 
 ### 1️⃣ Download Parser
 ```bash
-./download_parse.sh
+./scripts/download_parse.sh
 ```
 
 ### 2️⃣ Test Installation
 ```bash
-./test.sh
+./scripts/test.sh
 ```
 
 ### 3️⃣ Try It Out
@@ -64,12 +64,12 @@ This project has been comprehensively reviewed and significantly enhanced with n
 ## 📚 Documentation Guide
 
 ### For New Users
-1. **[README.md](README.md)** - Project overview
+1. **[README.md](../README.md)** - Project overview
 2. **[QUICK_REFERENCE.md](QUICK_REFERENCE.md)** - Common tasks
 3. **[ADOPTION_GUIDE.md](ADOPTION_GUIDE.md)** - Integration examples
 
 ### For Contributors
-1. **[CONTRIBUTING.md](CONTRIBUTING.md)** - How to contribute
+1. **[CONTRIBUTING.md](../CONTRIBUTING.md)** - How to contribute
 2. **[QUERY_PATTERNS.md](QUERY_PATTERNS.md)** - Pattern reference
 3. **[CODE_REVIEW.md](CODE_REVIEW.md)** - Architecture overview
 
@@ -150,14 +150,14 @@ done
 
 ### Download Parser
 ```bash
-./download_parse.sh [version]     # Download parse binary
+./scripts/download_parse.sh [version]     # Download parse binary
 ```
 
 ### Test & Validate
 ```bash
-./test.sh [pattern]               # Run tests
-./validate_queries.sh [language]  # Validate queries
-./goldens.sh                      # Update test expectations
+./scripts/test.sh [pattern]               # Run tests
+./scripts/validate_queries.sh [language]  # Validate queries
+./scripts/goldens.sh                      # Update test expectations
 ```
 
 ---
@@ -177,7 +177,7 @@ done
 - [ ] Add custom queries if needed
 
 ### Contribution
-- [ ] Read [CONTRIBUTING.md](CONTRIBUTING.md)
+- [ ] Read [CONTRIBUTING.md](../CONTRIBUTING.md)
 - [ ] Review [QUERY_PATTERNS.md](QUERY_PATTERNS.md)
 - [ ] Create custom queries
 - [ ] Submit improvements
@@ -194,7 +194,7 @@ done
 
 ### Troubleshooting
 - Parser issues → [QUICK_REFERENCE.md#Debugging%20Tips](QUICK_REFERENCE.md#debugging-tips)
-- Query problems → [CONTRIBUTING.md#Common%20Issues](CONTRIBUTING.md#common-issues)
+- Query problems → [CONTRIBUTING.md#Common%20Issues](../CONTRIBUTING.md#common-issues)
 - Integration → [ADOPTION_GUIDE.md#Troubleshooting](ADOPTION_GUIDE.md#troubleshooting)
 
 ---
@@ -213,10 +213,10 @@ done
 
 | Document | Purpose | Audience |
 |----------|---------|----------|
-| [README.md](README.md) | Overview | Everyone |
+| [README.md](../README.md) | Overview | Everyone |
 | [QUICK_REFERENCE.md](QUICK_REFERENCE.md) | Quick lookup | Users |
 | [ADOPTION_GUIDE.md](ADOPTION_GUIDE.md) | Integration | Developers |
-| [CONTRIBUTING.md](CONTRIBUTING.md) | Contribution | Contributors |
+| [CONTRIBUTING.md](../CONTRIBUTING.md) | Contribution | Contributors |
 | [QUERY_PATTERNS.md](QUERY_PATTERNS.md) | Reference | Query devs |
 | [CODE_REVIEW.md](CODE_REVIEW.md) | Analysis | Architects |
 | [REVIEW_COMPLETION_REPORT.md](REVIEW_COMPLETION_REPORT.md) | Report | Managers |
@@ -227,14 +227,14 @@ done
 ## 🎓 Learning Path
 
 ### Beginner
-1. Start → [README.md](README.md)
+1. Start → [README.md](../README.md)
 2. Explore → [QUICK_REFERENCE.md](QUICK_REFERENCE.md)
 3. Try → Examples in [ADOPTION_GUIDE.md](ADOPTION_GUIDE.md)
 
 ### Intermediate
 1. Learn → [QUERY_PATTERNS.md](QUERY_PATTERNS.md)
 2. Understand → [CODE_REVIEW.md](CODE_REVIEW.md)
-3. Build → Custom queries using [CONTRIBUTING.md](CONTRIBUTING.md)
+3. Build → Custom queries using [CONTRIBUTING.md](../CONTRIBUTING.md)
 
 ### Advanced
 1. Architect → [REVIEW_COMPLETION_REPORT.md](REVIEW_COMPLETION_REPORT.md)
@@ -257,8 +257,8 @@ done
 
 ### Option 1: Quick Start
 ```bash
-./download_parse.sh
-./test.sh
+./scripts/download_parse.sh
+./scripts/test.sh
 ./parse -file examples/example.js -use_tags_query -tags_query_dir queries
 ```
 

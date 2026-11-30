@@ -214,8 +214,8 @@ ANALYZE EXCEPTIONS:
     | grep "exception_handler"
 
 TEST & VALIDATE:
-  ./test.sh python              # Test Python only
-  ./validate_queries.sh go      # Validate Go queries
+  ./scripts/test.sh python              # Test Python only
+  ./scripts/validate_queries.sh go      # Validate Go queries
 
 BATCH PROCESSING:
   for file in $(find . -name "*.java"); do

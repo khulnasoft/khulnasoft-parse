@@ -1,16 +1,16 @@
 #!/bin/bash
 # Script: Query Validation
 # Description: Validates tree-sitter queries for syntax errors and correctness
-# Usage: ./validate_queries.sh [language_pattern]
+# Usage: ./scripts/validate_queries.sh [language_pattern]
 
 set -euo pipefail
 
 SCRIPT_DIR="$(dirname "${BASH_SOURCE[0]}")"
-cd "$SCRIPT_DIR"
+cd "$SCRIPT_DIR/.."
 
 # Check if parse binary exists
 if [ ! -f "./parse" ]; then
-    echo "ERROR: parse binary not found. Run './download_parse.sh' first."
+    echo "ERROR: parse binary not found. Run './scripts/download_parse.sh' first."
     exit 1
 fi
 
@@ -52,7 +52,7 @@ for query_file in queries/*${LANGUAGE_PATTERN_SAFE}*.scm; do
     fi
     
     # Find corresponding test file
-    test_file="test_files/test.${language}"
+    test_file="tests/test_files/test.${language}"
     
     if [ ! -f "$test_file" ]; then
         echo "⚠ SKIP: $filename (no test file for $language)"
